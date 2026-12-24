@@ -589,7 +589,7 @@ export default function Pools({ onRegister, onEditGame, onReviewGame }: Props) {
         <PoolLinks poolId={pool.id} close={() => setLinks(false)} />
       )}
       {remove && (
-        <Modal title="Excluir bolão?" close={() => setRemove(null)}>
+        <Modal size="compact" title="Excluir bolão?" close={() => setRemove(null)}>
           <p>
             Os participantes e o rateio serão removidos. Os comprovantes
             continuarão em Meus jogos, sem vínculo com este bolão.

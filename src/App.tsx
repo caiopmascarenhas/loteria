@@ -19,7 +19,6 @@ import {
   Clock,
   Wallet,
   TicketCheck,
-  Menu,
   Users,
 } from "lucide-react";
 import { useAppDispatch, useAppSelector, useAppStore } from "./app/hooks";
@@ -47,12 +46,12 @@ import Results from "./components/Results";
 import Pools from "./components/Pools";
 type Page = "home" | "games" | "pools" | "results" | "prizes" | "settings";
 const nav = [
-  { id: "home", label: "Visão geral", icon: LayoutDashboard },
-  { id: "games", label: "Meus jogos", icon: Ticket },
-  { id: "pools", label: "Bolões", icon: Users },
-  { id: "results", label: "Resultados", icon: ChartNoAxesCombined },
-  { id: "prizes", label: "Premiações", icon: Trophy },
-  { id: "settings", label: "Configurações", icon: Settings },
+  { id: "home", label: "Visão geral", short: "Início", icon: LayoutDashboard },
+  { id: "games", label: "Meus jogos", short: "Jogos", icon: Ticket },
+  { id: "pools", label: "Bolões", short: "Bolões", icon: Users },
+  { id: "results", label: "Resultados", short: "Resultados", icon: ChartNoAxesCombined },
+  { id: "prizes", label: "Premiações", short: "Prêmios", icon: Trophy },
+  { id: "settings", label: "Configurações", short: "Ajustes", icon: Settings },
 ] as const;
 const statusLabels = {
   won: "Premiado",
@@ -82,8 +81,7 @@ export default function App() {
     [manualStatus, setManualStatus] = useState<"won" | "lost">("won"),
     [manualPrize, setManualPrize] = useState(""),
     [sync, setSync] = useState(false),
-    [message, setMessage] = useState(""),
-    [menu, setMenu] = useState(false);
+    [message, setMessage] = useState("");
   const won = records.filter((r) => r.a.status === "won"),
     pending = records.filter(
       (r) => r.a.status === "pending" || r.a.status === "review",
@@ -96,7 +94,7 @@ export default function App() {
     setFilter("all");
     setModeFilter("all");
     setSearch("");
-    setMenu(false);
+    window.scrollTo({ top: 0, behavior: "instant" });
   };
   async function syncAll() {
     setSync(true);
@@ -286,32 +284,23 @@ export default function App() {
   ];
   return (
     <div className="app">
-      <aside className={"sidebar " + (menu ? "open" : "")}>
-        <a
-          className="brand"
-          onClick={() => go("home")}
-          role="button"
-          tabIndex={0}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") go("home");
-          }}
-        >
-          <span className="logo">
-            <TicketCheck size={25} />
-          </span>
-          <span>
-            Loteria<span className="brand-sub">MEUS COMPROVANTES</span>
-          </span>
-        </a>
-        <nav>
+      <aside className="sidebar">
+        <button className="brand" onClick={() => go("home")} aria-label="Loteria, início">
+          <span className="logo"><TicketCheck size={25} /></span>
+          <span className="brand-text">Loteria<span className="brand-sub">MEUS COMPROVANTES</span></span>
+        </button>
+        <nav aria-label="Navegação principal">
           {nav.map((n) => (
             <button
               key={n.id}
               className={page === n.id ? "selected" : ""}
+              aria-current={page === n.id ? "page" : undefined}
+              aria-label={n.label}
               onClick={() => go(n.id)}
             >
-              <n.icon size={19} />
-              {n.label}
+              <n.icon size={21} aria-hidden="true" />
+              <span className="nav-label">{n.label}</span>
+              <span className="nav-short">{n.short}</span>
             </button>
           ))}
         </nav>
@@ -325,15 +314,14 @@ export default function App() {
       </aside>
       <main>
         <header className="topbar">
-          <button
-            className="icon-btn mobile-menu"
-            aria-label="Menu"
-            onClick={() => setMenu(!menu)}
-          >
-            <Menu />
-          </button>
-          <div className="crumb">
-            Meu painel <span>/</span> {nav.find((n) => n.id === page)?.label}
+          <div className="header-context">
+            <button className="mobile-brand" onClick={() => go("home")} aria-label="Loteria, início">
+              <span className="logo"><TicketCheck size={22} /></span>
+            </button>
+            <div className="crumb">
+              <span className="crumb-prefix">Meu painel <span>/</span></span>
+              <strong>{nav.find((n) => n.id === page)?.label}</strong>
+            </div>
           </div>
           <button className="primary" onClick={() => setForm(true)}>
             <Plus size={20} /> <span>Novo jogo</span>
@@ -618,34 +606,15 @@ export default function App() {
           </footer>
         </div>
       </main>
-      <nav className="bottom-nav">
-        {nav
-          .filter((n) => n.id !== "settings")
-          .map((n) => (
-            <button
-              key={n.id}
-              className={page === n.id ? "selected" : ""}
-              onClick={() => go(n.id)}
-            >
-              <n.icon size={22} />
-              <small>
-                {n.id === "home"
-                  ? "Início"
-                  : n.id === "games"
-                    ? "Jogos"
-                    : n.id === "prizes"
-                      ? "Prêmios"
-                      : n.label}
-              </small>
-            </button>
-          ))}
-        <button
-          className={page === "settings" ? "selected" : ""}
-          onClick={() => go("settings")}
-        >
-          <Settings size={22} />
-          <small>Ajustes</small>
-        </button>
+      <nav className="bottom-nav" aria-label="Navegação principal móvel">
+        {nav.map((n) => (
+          <button key={n.id} className={page === n.id ? "selected" : ""}
+            aria-label={n.label} aria-current={page === n.id ? "page" : undefined}
+            onClick={() => go(n.id)}>
+            <n.icon size={22} aria-hidden="true" />
+            <small>{n.short}</small>
+          </button>
+        ))}
       </nav>
       {form && (
         <GameForm
@@ -658,7 +627,7 @@ export default function App() {
         />
       )}
       {deleteId && (
-        <Modal title="Excluir registro?" close={() => setDeleteId(null)}>
+        <Modal size="compact" title="Excluir registro?" close={() => setDeleteId(null)}>
           <p>
             Este jogo será removido deste dispositivo. O comprovante original
             não será afetado.
