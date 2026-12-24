@@ -1,380 +1,143 @@
-import { useState, type FormEvent } from "react";
-import { Camera, FileText, ScanLine, Plus, Check } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Camera, FileText, ScanLine, CheckCircle, AlertCircle, Clock, Check } from "lucide-react";
+import { modes, type Game, type Mode } from "../domain/lotteries";
 import {
-  gameSchema,
-  contestMode,
-  modes,
-  modeKeys,
-  type Game,
-  type Mode,
-} from "../domain/lotteries";
-import { readReceipt, parseReceipt } from "../services/receipt";
-import { useAppDispatch } from "../app/hooks";
-import { saveGame, poolSelectors } from "../features/vault";
+  MAX_RECEIPTS_PER_SELECTION,
+  nextReceipt,
+  readReceiptBatch,
+  type ReceiptReview,
+  type ReviewStatus,
+} from "../services/receiptBatch";
 import { Modal } from "./Shared";
-import ContestBrowser, { useLatestContest } from "./ContestBrowser";
-import { toDateInput, knownContestDate } from "../domain/contests";
-import { useGetDrawQuery } from "../services/lotteryApi";
-import { useAppSelector } from "../app/hooks";
-import { key } from "../domain/lotteries";
-import NumberPicker from "./NumberPicker/NumberPicker";
-import { makeDraft, ticketNumbers, validDraft } from "./NumberPicker/numbers.helpers";
-export default function GameForm({
-  existing,
-  initialPoolId,
-  close,
-}: {
+import GameEditor from "./GameEditor";
+import "./receiptBatch.css";
+
+export default function GameForm({ existing, initialPoolId, close }: {
   existing?: Game;
   initialPoolId?: string;
   close: () => void;
 }) {
-  const dispatch = useAppDispatch();
-  const pools = useAppSelector((s) => poolSelectors.selectAll(s.vault.pools));
-  const [poolId, setPoolId] = useState(existing?.poolId ?? initialPoolId ?? "");
-  const [mode, setMode] = useState<Mode>(existing?.mode ?? "megasena"),
-    [contest, setContest] = useState<string | undefined>(
-      existing ? String(existing.contest) : undefined,
-    ),
-    [enteredDrawDate, setEnteredDrawDate] = useState<string | undefined>(
-      undefined,
-    ),
-    [showContests, setShowContests] = useState(false),
-    [drafts, setDrafts] = useState<number[][]>(() => [makeDraft(existing?.mode ?? "megasena", existing?.numbers)]),
-    [pickerVersion, setPickerVersion] = useState(0),
-    [cost, setCost] = useState(existing ? String(existing.cost) : ""),
-    [date, setDate] = useState(
-      existing?.date ?? new Date().toLocaleDateString("sv-SE"),
-    ),
-    [note, setNote] = useState(existing?.note ?? ""),
-    [extra, setExtra] = useState(existing?.extra ?? ""),
-    [source, setSource] = useState<Game["source"]>(
-      existing?.source ?? "manual",
-    ),
-    [progress, setProgress] = useState(""),
-    [error, setError] = useState(""),
-    [raw, setRaw] = useState(""),
-    [review, setReview] = useState(false),
-    [recognizedCount, setRecognizedCount] = useState(0);
-  const { latest, upcoming, query: latestQuery } = useLatestContest(mode);
-  const contestValue = contest ?? (upcoming ? String(upcoming.contest) : "");
-  const contestNumber = Number(contestValue);
-  const cachedDraw = useAppSelector(
-    (s) => s.vault.draws[key(mode, contestNumber)],
-  );
-  const [lookupContest, setLookupContest] = useState<number | undefined>(
-    existing?.contest,
-  );
-  const specific = useGetDrawQuery(
-    { mode, contest: lookupContest },
-    {
-      skip:
-        !lookupContest ||
-        lookupContest !== contestNumber ||
-        lookupContest === upcoming?.contest ||
-        (mode !== "megadavirada" && (!latest || lookupContest > latest.contest)) ||
-        !!cachedDraw,
-    },
-  );
-  const derivedDate =
-    contestNumber === upcoming?.contest
-      ? upcoming.date
-      : toDateInput(
-          specific.currentData?.date ??
-            cachedDraw?.date ??
-            (contestNumber === latest?.contest ? latest?.date : undefined) ??
-            knownContestDate(mode, contestNumber),
-        );
-  const drawDate =
-    enteredDrawDate ??
-    (existing?.contest === contestNumber && existing?.mode === mode
-      ? derivedDate || toDateInput(existing.drawDate)
-      : derivedDate);
+  const [items, setItems] = useState<ReceiptReview[]>([]);
+  const [completed, setCompleted] = useState<Record<string, ReviewStatus>>({});
+  const [progress, setProgress] = useState("");
+  const [error, setError] = useState("");
+  const processing = useRef<AbortController | null>(null);
+  const preferredMode = useRef<Mode>("megasena");
+  useEffect(() => () => processing.current?.abort(), []);
+  const [confirmClose, setConfirmClose] = useState(false);
+  const active = nextReceipt(items, completed);
+  const pending = items.filter(item => item.status === "ready" && !completed[item.id]).length;
+  const saved = items.filter(item => completed[item.id] === "saved").length;
+  const failed = items.filter(item => item.status === "error").length;
+  const skipped = items.filter(item => completed[item.id] === "skipped").length;
+  const busy = !!progress;
 
-  const submit = (e: FormEvent) => {
-    e.preventDefault();
+  async function importFiles(files: File[]) {
+    if (!files.length || processing.current) return;
+    if (files.length > MAX_RECEIPTS_PER_SELECTION) {
+      setError("Selecione até " + MAX_RECEIPTS_PER_SELECTION + " arquivos por vez. Você pode adicionar outro lote depois.");
+      return;
+    }
+    const controller = new AbortController();
+    processing.current = controller;
     setError("");
-    if (!drafts.length || !contestValue || !cost || !date) {
-      setError("Preencha o concurso, as dezenas, a data e o valor.");
-      return;
-    }
-    if (drafts.some(d => !validDraft(mode, d))) {
-      setError("Complete as dezenas de todos os jogos antes de salvar."); return;
-    }
-    const parsed = drafts.map((draft) =>
-      gameSchema.safeParse({
-        id: existing?.id ?? crypto.randomUUID(),
-        mode,
-        contest: contestNumber,
-        drawDate: drawDate || undefined,
-        poolId: poolId || undefined,
-        numbers: ticketNumbers(mode, draft),
-        cost: Number(cost),
-        date,
-        note,
-        extra,
-        source,
-        createdAt: existing?.createdAt ?? new Date().toISOString(),
-        manual:
-          existing?.manual &&
-          existing.mode === mode &&
-          existing.contest === contestNumber &&
-          existing.numbers.join(" ") ===
-            ticketNumbers(mode, draft).join(" ")
-            ? existing.manual
-            : undefined,
-      }),
-    );
-    const invalid = parsed.findIndex((p) => !p.success);
-    if (invalid >= 0) {
-      setError(
-        "Jogo " + (invalid + 1) + ": verifique as dezenas e os valores.",
-      );
-      return;
-    }
-    if (existing && drafts.length !== 1) {
-      setError("Edite apenas um jogo por vez.");
-      return;
-    }
-    for (const p of parsed) if (p.success) dispatch(saveGame(p.data));
-    close();
-  };
-  async function importFile(file?: File) {
-    if (!file) return;
-    setError("");
-    setProgress("Preparando arquivo…");
-    setRaw("");
-    setReview(false);
+    setProgress("Preparando " + files.length + " arquivo(s)…");
     try {
-      const text = await readReceipt(file, setProgress);
-      setRaw(text);
-      const p = parseReceipt(text, mode);
-      if (p.ambiguous) throw Error("O arquivo contém concursos diferentes. Importe um comprovante por concurso para evitar registros incorretos.");
-      setMode(p.mode);
-      setContest(p.contest || "");
-      setEnteredDrawDate(undefined);
-      setLookupContest(p.contest ? Number(p.contest) : undefined);
-      setDrafts(p.rows.length ? p.rows.map(row => makeDraft(p.mode, row.split(" ").map(Number))) : [makeDraft(p.mode)]);
-      setPickerVersion(v => v + 1);
-      setRecognizedCount(p.rows.length);
-      setSource(
-        file.type === "application/pdf" || file.name.endsWith(".pdf")
-          ? "pdf"
-          : "image",
-      );
-      setReview(true);
-      if (!p.rows.length)
-        setError(
-          "Não foi possível identificar as dezenas com segurança. Selecione as dezenas manualmente ou consulte o texto reconhecido.",
-        );
-    } catch (e) {
-      setError(
-        e instanceof Error ? e.message : "Não foi possível ler o arquivo.",
-      );
+      const reviewed = await readReceiptBatch(files, active?.parsed.mode ?? preferredMode.current, setProgress, undefined, controller.signal);
+      if (!controller.signal.aborted) setItems(current => [...current, ...reviewed]);
+    } catch (err) {
+      if (!controller.signal.aborted) setError(err instanceof Error ? err.message : "Não foi possível importar os arquivos.");
     } finally {
-      setProgress("");
+      processing.current = null;
+      if (!controller.signal.aborted) setProgress("");
     }
   }
+
+  const finish = (status: ReviewStatus) => {
+    if (!active) return;
+    const next = { ...completed, [active.id]: status };
+    setCompleted(next);
+    if (items.length === 1 && status === "saved") close();
+  };
+
+  const requestClose = () => {
+    if (busy || pending) setConfirmClose(true);
+    else close();
+  };
+
   return (
-    <Modal title={existing ? "Editar jogo" : "Registrar jogos"} close={close}>
-      <form onSubmit={submit} className="form">
-        {!existing && (
-          <div className="import-options">
+    <Modal title={existing ? "Editar jogo" : "Registrar jogos"} close={requestClose}>
+      {!existing && (
+        <>
+          <div className="import-options batch-import-options">
             <label className="upload">
               <Camera />
-              <b>Importar print</b>
-              <small>Imagem ou foto</small>
-              <input
-                disabled={!!progress}
-                type="file"
-                accept="image/*"
-                onChange={(e) => void importFile(e.target.files?.[0])}
-              />
+              <b>Importar prints</b>
+              <small>Uma ou várias fotos</small>
+              <input disabled={busy} type="file" multiple accept="image/*"
+                onChange={e => { const files = Array.from(e.target.files ?? []); e.target.value = ""; void importFiles(files); }} />
             </label>
             <label className="upload">
               <FileText />
-              <b>Importar PDF</b>
-              <small>Comprovante digital</small>
-              <input
-                disabled={!!progress}
-                type="file"
-                accept="application/pdf,.pdf"
-                onChange={(e) => void importFile(e.target.files?.[0])}
-              />
+              <b>Importar arquivos</b>
+              <small>PDFs e imagens</small>
+              <input disabled={busy} type="file" multiple accept="image/*,application/pdf,.pdf"
+                onChange={e => { const files = Array.from(e.target.files ?? []); e.target.value = ""; void importFiles(files); }} />
             </label>
           </div>
-        )}
-        {progress && (
-          <div role="status" className="notice">
-            <ScanLine size={20} />
-            {progress}
+          {progress && <div className="notice receipt-progress" role="status"><ScanLine size={20} /><span>{progress}</span></div>}
+          {error && <p role="alert" className="error">{error}</p>}
+          {items.length > 0 && (
+            <section className="receipt-queue" aria-label="Arquivos importados">
+              <div className="spread">
+                <h3>Comprovantes importados</h3>
+                <span className="status">{items.length} arquivo(s)</span>
+              </div>
+              <p className="muted">{saved} salvo(s) · {pending} para revisar · {failed} com falha{skipped > 0 ? " · " + skipped + " ignorado(s)" : ""}</p>
+              <div className="receipt-queue-list">
+                {items.map(item => (
+                  <article className={"receipt-queue-item " + (active?.id === item.id ? "receipt-current" : "")} key={item.id}>
+                    <span className="receipt-icon">{item.status === "error" ? <AlertCircle size={18} /> : completed[item.id] === "saved" ? <CheckCircle size={18} /> : <Clock size={18} />}</span>
+                    <div>
+                      <b>{item.name}</b>
+                      {item.status === "error" ? <small className="error">{item.message}</small> :
+                        <small>{modes[item.parsed.mode].name} · {item.parsed.contest ? "Concurso " + item.parsed.contest : "Concurso a confirmar"} · {item.parsed.rows.length} jogo(s) identificado(s)</small>}
+                    </div>
+                    <span className={"status " + (completed[item.id] === "saved" ? "won" : item.status === "error" || active?.id === item.id ? "pending" : "")}>
+                      {item.status === "error" ? "Falha" : completed[item.id] === "saved" ? "Salvo" : completed[item.id] === "skipped" ? "Ignorado" : active?.id === item.id ? "Em revisão" : "Na fila"}
+                    </span>
+                  </article>
+                ))}
+              </div>
+              {active && <small>Revise e salve um comprovante por vez. Modalidade, concurso e valor são independentes para cada arquivo.</small>}
+            </section>
+          )}
+        </>
+      )}
+      {existing || !items.length || active ? (
+        <GameEditor key={active?.id ?? existing?.id ?? "manual"} existing={existing}
+          receipt={active} initialPoolId={initialPoolId} disabled={busy}
+          onModeChange={mode => { preferredMode.current = mode; }}
+          batch={items.length > 1} onSaved={active ? () => finish("saved") : close}
+          onSkip={active && items.length > 1 ? () => finish("skipped") : undefined} />
+      ) : (
+        <div className="receipt-completion">
+          <Check size={24} />
+          <h3>{saved ? "Revisão concluída" : "Nenhum jogo salvo"}</h3>
+          <p className="muted">{saved} comprovante(s) salvo(s).{failed ? " Os arquivos com falha não foram salvos." : ""}</p>
+          <button type="button" className="primary wide" disabled={busy} onClick={close}>Concluir</button>
+          <button type="button" className="secondary wide" disabled={busy} onClick={() => { setItems([]); setCompleted({}); }}>Registrar manualmente</button>
+        </div>
+      )}
+      {confirmClose && (
+        <Modal title="Encerrar importação?" size="compact" close={() => setConfirmClose(false)}>
+          <p>Os jogos já salvos serão mantidos. Os arquivos ainda não revisados não serão registrados.</p>
+          <div className="modal-actions">
+            <button className="secondary" onClick={() => setConfirmClose(false)}>Continuar revisão</button>
+            <button className="danger" onClick={close}>Encerrar</button>
           </div>
-        )}
-        {review && (
-          <div className="notice">
-            <Check size={20} />
-            {recognizedCount} jogo(s) identificado(s). Confira as dezenas destacadas abaixo antes de salvar.
-          </div>
-        )}
-        {raw && (
-          <details>
-            <summary>Ver texto reconhecido</summary>
-            <pre className="ocr-text">{raw}</pre>
-          </details>
-        )}
-        <label>
-          Modalidade
-          <select
-            value={mode}
-            onChange={(e) => {
-              const nextMode = e.target.value as Mode;
-              if (!((mode === "megasena" || mode === "megadavirada") &&
-                (nextMode === "megasena" || nextMode === "megadavirada"))) {
-                setDrafts([makeDraft(nextMode)]);
-                setPickerVersion(v => v + 1);
-              }
-              setMode(nextMode);
-              setContest(undefined);
-              setLookupContest(undefined);
-              setEnteredDrawDate(undefined);
-            }}
-          >
-            {modeKeys.map((k) => (
-              <option key={k} value={k}>
-                {modes[k].name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <div className="form-grid">
-          <label>
-            Concurso
-            <input
-              required
-              inputMode="numeric"
-              type="number"
-              min="1"
-              value={contestValue}
-              onChange={(e) => {
-                setContest(e.target.value);
-                setEnteredDrawDate(undefined);
-              }}
-              onBlur={() => {
-                const n = Number(contestValue);
-                const correctMode = contestMode(mode, n);
-                if (correctMode !== mode) setMode(correctMode);
-                setLookupContest(n || undefined);
-              }}
-              placeholder="Ex.: 2955"
-            />
-          </label>
-          <label>
-            Data da compra
-            <input
-              required
-              type="date"
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
-            />
-          </label>
-        </div>
-        <div className="form-grid contest-date-fields">
-          <label>
-            Data do sorteio
-            <input
-              type="date"
-              value={drawDate}
-              onChange={(e) => setEnteredDrawDate(e.target.value)}
-            />
-          </label>
-          <button
-            type="button"
-            className="secondary"
-            onClick={() => setShowContests((v) => !v)}
-          >
-            {showContests ? "Ocultar concursos" : "Selecionar concurso"}
-          </button>
-        </div>
-        {latestQuery.isFetching && !latest && (
-          <small role="status">Consultando calendário da modalidade…</small>
-        )}
-        {showContests && (
-          <ContestBrowser
-            key={mode}
-            mode={mode}
-            latest={latest}
-            selected={contestNumber}
-            compact
-            onSelect={(selection) => {
-              setContest(String(selection.contest));
-              setEnteredDrawDate(selection.date || undefined);
-              setLookupContest(selection.contest);
-              setShowContests(false);
-            }}
-          />
-        )}
-        <NumberPicker key={pickerVersion} mode={mode} drafts={drafts}
-          onChange={setDrafts} single={!!existing} recognized={review && recognizedCount > 0} />
-        <div className="form-grid">
-          <label>
-            Valor por jogo (R$)
-            <input
-              required
-              type="number"
-              min="0"
-              step=".01"
-              inputMode="decimal"
-              value={cost}
-              onChange={(e) => setCost(e.target.value)}
-              placeholder="0,00"
-            />
-          </label>
-          <label>
-            Complemento (opcional)
-            <input
-              value={extra}
-              onChange={(e) => setExtra(e.target.value)}
-              maxLength={100}
-              placeholder="Mês, time, trevos, série…"
-            />
-          </label>
-        </div>
-        {pools.length > 0 && (
-          <label>
-            Bolão (opcional)
-            <select value={poolId} onChange={(e) => setPoolId(e.target.value)}>
-              <option value="">Jogo individual</option>
-              {pools.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-            </select>
-            <small>
-              Vincule apenas jogos do mesmo comprovante coletivo. Informe o
-              valor integral do jogo.
-            </small>
-          </label>
-        )}
-        <label>
-          Observação
-          <textarea
-            rows={2}
-            maxLength={1000}
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
-            placeholder="Bolão, comprovante, apelido…"
-          />
-        </label>
-        {error && (
-          <p role="alert" className="error">
-            {error}
-          </p>
-        )}
-        <button className="primary wide" disabled={!!progress} type="submit">
-          <Plus size={19} />
-          {existing ? "Salvar alterações" : "Salvar jogos"}
-        </button>
-      </form>
+        </Modal>
+      )}
     </Modal>
   );
 }
