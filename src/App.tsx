@@ -1,3 +1,4 @@
+import { formatDate } from "./domain/contests";
 import { useState, useMemo } from "react";
 import {
   LayoutDashboard,
@@ -182,7 +183,11 @@ export default function App() {
         <div>
           <h3>Concurso {g.contest}</h3>
           <small>
-            {g.date.split("-").reverse().join("/")} · {money(g.cost)}
+            Compra: {formatDate(g.date)} · {money(g.cost)}
+          </small>
+          <small className="game-draw-date">
+            Sorteio:{" "}
+            {formatDate(v.draws[key(g.mode, g.contest)]?.date || g.drawDate)}
           </small>
         </div>
         <div className="actions">

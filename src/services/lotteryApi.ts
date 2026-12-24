@@ -21,6 +21,8 @@ const rawSchema = z.object({
     )
     .nullish(),
   dataProximoConcurso: z.string().nullish(),
+  numeroConcursoProximo: z.number().int().nullish(),
+  numeroConcursoAnterior: z.number().int().nullish(),
   valorEstimadoProximoConcurso: z.number().nullish(),
   acumulado: z.boolean().nullish(),
   nomeTimeCoracaoMesSorte: z.string().nullish(),
@@ -70,6 +72,16 @@ export const lotteryApi = createApi({
                 winners: p.numeroDeGanhadores,
               })),
               nextDate: d.dataProximoConcurso ?? "",
+              nextContest:
+                d.numeroConcursoProximo && d.numeroConcursoProximo > d.numero
+                  ? d.numeroConcursoProximo
+                  : undefined,
+              previousContest:
+                d.numeroConcursoAnterior &&
+                d.numeroConcursoAnterior > 0 &&
+                d.numeroConcursoAnterior < d.numero
+                  ? d.numeroConcursoAnterior
+                  : undefined,
               nextPrize: d.valorEstimadoProximoConcurso ?? 0,
               accumulated: d.acumulado ?? false,
               extra: d.nomeTimeCoracaoMesSorte ?? "",

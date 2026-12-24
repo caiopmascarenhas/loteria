@@ -31,3 +31,7 @@ Referências:
 - https://redux-toolkit.js.org/api/createListenerMiddleware
 - https://redux-toolkit.js.org/rtk-query/overview
 - https://react-redux.js.org/using-react-redux/usage-with-typescript
+
+## Calendário de concursos
+
+O cadastro sugere o próximo concurso informado pela API (`numeroConcursoProximo`, `dataProximoConcurso`), sem estimar datas não divulgadas. A lista de concursos realizados consulta cinco por página, reutilizando o cache RTK Query e os resultados já salvos. A data de compra e a data prevista do sorteio são campos separados; backups antigos continuam compatíveis. Concursos futuros além do próximo divulgado podem ser registrados manualmente com a data do cronograma oficial.

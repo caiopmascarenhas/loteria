@@ -11,6 +11,11 @@ import { readReceipt, parseReceipt } from "../services/receipt";
 import { useAppDispatch } from "../app/hooks";
 import { saveGame } from "../features/vault";
 import { Modal } from "./Shared";
+import ContestBrowser, { useLatestContest } from "./ContestBrowser";
+import { toDateInput } from "../domain/contests";
+import { useGetDrawQuery } from "../services/lotteryApi";
+import { useAppSelector } from "../app/hooks";
+import { key } from "../domain/lotteries";
 export default function GameForm({
   existing,
   close,
@@ -20,7 +25,13 @@ export default function GameForm({
 }) {
   const dispatch = useAppDispatch();
   const [mode, setMode] = useState<Mode>(existing?.mode ?? "megasena"),
-    [contest, setContest] = useState(existing ? String(existing.contest) : ""),
+    [contest, setContest] = useState<string | undefined>(
+      existing ? String(existing.contest) : undefined,
+    ),
+    [enteredDrawDate, setEnteredDrawDate] = useState<string | undefined>(
+      undefined,
+    ),
+    [showContests, setShowContests] = useState(false),
     [rows, setRows] = useState(existing?.numbers.join(" ") ?? ""),
     [cost, setCost] = useState(existing ? String(existing.cost) : ""),
     [date, setDate] = useState(
@@ -36,11 +47,45 @@ export default function GameForm({
     [raw, setRaw] = useState(""),
     [review, setReview] = useState(false);
   const m = modes[mode];
+  const { latest, upcoming, query: latestQuery } = useLatestContest(mode);
+  const contestValue = contest ?? (upcoming ? String(upcoming.contest) : "");
+  const contestNumber = Number(contestValue);
+  const cachedDraw = useAppSelector(
+    (s) => s.vault.draws[key(mode, contestNumber)],
+  );
+  const [lookupContest, setLookupContest] = useState<number | undefined>(
+    existing?.contest,
+  );
+  const specific = useGetDrawQuery(
+    { mode, contest: lookupContest },
+    {
+      skip:
+        !lookupContest ||
+        lookupContest !== contestNumber ||
+        !latest ||
+        lookupContest > latest.contest ||
+        !!cachedDraw,
+    },
+  );
+  const derivedDate =
+    contestNumber === upcoming?.contest
+      ? upcoming.date
+      : toDateInput(
+          specific.currentData?.date ??
+            cachedDraw?.date ??
+            (contestNumber === latest?.contest ? latest?.date : undefined),
+        );
+  const drawDate =
+    enteredDrawDate ??
+    (existing?.contest === contestNumber && existing?.mode === mode
+      ? derivedDate || toDateInput(existing.drawDate)
+      : derivedDate);
+
   const submit = (e: FormEvent) => {
     e.preventDefault();
     setError("");
     const lines = rows.trim().split(/\n+/).filter(Boolean);
-    if (!lines.length || !contest || !cost || !date) {
+    if (!lines.length || !contestValue || !cost || !date) {
       setError("Preencha o concurso, as dezenas, a data e o valor.");
       return;
     }
@@ -48,7 +93,8 @@ export default function GameForm({
       gameSchema.safeParse({
         id: existing?.id ?? crypto.randomUUID(),
         mode,
-        contest: Number(contest),
+        contest: contestNumber,
+        drawDate: drawDate || undefined,
         numbers: line
           .trim()
           .split(/[\s,;]+/)
@@ -86,7 +132,9 @@ export default function GameForm({
       setRaw(text);
       const p = parseReceipt(text, mode);
       setMode(p.mode);
-      if (p.contest) setContest(p.contest);
+      setContest(p.contest || "");
+      setEnteredDrawDate(undefined);
+      setLookupContest(p.contest ? Number(p.contest) : undefined);
       if (p.rows.length) setRows(p.rows.join("\n"));
       setSource(
         file.type === "application/pdf" || file.name.endsWith(".pdf")
@@ -158,7 +206,12 @@ export default function GameForm({
           Modalidade
           <select
             value={mode}
-            onChange={(e) => setMode(e.target.value as Mode)}
+            onChange={(e) => {
+              setMode(e.target.value as Mode);
+              setContest(undefined);
+              setLookupContest(undefined);
+              setEnteredDrawDate(undefined);
+            }}
           >
             {modeKeys.map((k) => (
               <option key={k} value={k}>
@@ -175,8 +228,12 @@ export default function GameForm({
               inputMode="numeric"
               type="number"
               min="1"
-              value={contest}
-              onChange={(e) => setContest(e.target.value)}
+              value={contestValue}
+              onChange={(e) => {
+                setContest(e.target.value);
+                setEnteredDrawDate(undefined);
+              }}
+              onBlur={() => setLookupContest(Number(contestValue) || undefined)}
               placeholder="Ex.: 2955"
             />
           </label>
@@ -190,6 +247,41 @@ export default function GameForm({
             />
           </label>
         </div>
+        <div className="form-grid contest-date-fields">
+          <label>
+            Data do sorteio
+            <input
+              type="date"
+              value={drawDate}
+              onChange={(e) => setEnteredDrawDate(e.target.value)}
+            />
+          </label>
+          <button
+            type="button"
+            className="secondary"
+            onClick={() => setShowContests((v) => !v)}
+          >
+            {showContests ? "Ocultar concursos" : "Selecionar concurso"}
+          </button>
+        </div>
+        {latestQuery.isFetching && !latest && (
+          <small role="status">Consultando calendário da modalidade…</small>
+        )}
+        {showContests && (
+          <ContestBrowser
+            key={mode}
+            mode={mode}
+            latest={latest}
+            selected={contestNumber}
+            compact
+            onSelect={(selection) => {
+              setContest(String(selection.contest));
+              setEnteredDrawDate(selection.date || undefined);
+              setLookupContest(selection.contest);
+              setShowContests(false);
+            }}
+          />
+        )}
         <label>
           Dezenas{" "}
           <small>

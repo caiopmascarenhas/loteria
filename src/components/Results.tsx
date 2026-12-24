@@ -20,7 +20,9 @@ import {
 } from "../domain/lotteries";
 import { useAppDispatch, useAppSelector } from "../app/hooks";
 import { saveDraw } from "../features/vault";
-import { Balls, ModeTag, Modal, Pagination } from "./Shared";
+import { Balls, ModeTag, Modal } from "./Shared";
+import ContestBrowser, { useLatestContest } from "./ContestBrowser";
+import { formatDate } from "../domain/contests";
 export function ManualDraw({
   mode,
   contest,
@@ -116,7 +118,7 @@ function DrawCard({ d }: { d: Draw }) {
         <ModeTag mode={d.mode} />
         <span className="muted">Concurso {d.contest}</span>
       </div>
-      <h2>{d.date || "Data não informada"}</h2>
+      <h2>{formatDate(d.date)}</h2>
       <Balls mode={d.mode} numbers={d.numbers} />
       {d.second.length > 0 && (
         <>
@@ -126,7 +128,9 @@ function DrawCard({ d }: { d: Draw }) {
       )}
       <div className="draw-meta">
         <Calendar size={17} />
-        <span>Próximo sorteio: {d.nextDate || "—"}</span>
+        <span>
+          Próximo concurso: {d.nextContest ?? "—"} · {formatDate(d.nextDate)}
+        </span>
       </div>
       {d.nextPrize > 0 && (
         <p>
@@ -165,21 +169,29 @@ export default function Results() {
   const [mode, setMode] = useState<Mode>("megasena"),
     [input, setInput] = useState(""),
     [contest, setContest] = useState<number>(),
-    [manual, setManual] = useState(false),
-    [page, setPage] = useState(1);
+    [manual, setManual] = useState(false);
   const draws = useAppSelector((s) => s.vault.draws);
-  const query = useGetDrawQuery({ mode, contest });
-  const current =
-    query.currentData ??
-    (contest
-      ? draws[key(mode, contest)]
-      : Object.values(draws)
-          .filter((d) => d.mode === mode)
-          .sort((a, b) => b.contest - a.contest)[0]);
-  const history = Object.values(draws)
-    .filter((d) => d.mode === mode && d.contest !== current?.contest)
-    .sort((a, b) => b.contest - a.contest);
-  const p = Math.min(page, Math.max(1, Math.ceil(history.length / 5)));
+  const { latest, upcoming, query: latestQuery } = useLatestContest(mode);
+  const future = !!contest && !!latest && contest > latest.contest;
+  const specific = useGetDrawQuery(
+    { mode, contest },
+    { skip: !contest || future || contest === latest?.contest },
+  );
+  const query =
+    !contest || contest === latest?.contest ? latestQuery : specific;
+  const current = future
+    ? undefined
+    : !contest || contest === latest?.contest
+      ? latest
+      : (specific.currentData ?? draws[key(mode, contest)]);
+  const nextDate = upcoming?.contest === contest ? upcoming?.date : undefined;
+  const selectContest = (selection: { contest: number }) => {
+    setContest(selection.contest);
+    setInput(String(selection.contest));
+    document
+      .getElementById("contest-detail")
+      ?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
   return (
     <>
       <div className="page-head">
@@ -204,7 +216,6 @@ export default function Results() {
             value={mode}
             onChange={(e) => {
               setMode(e.target.value as Mode);
-              setPage(1);
               setContest(undefined);
               setInput("");
             }}
@@ -233,58 +244,72 @@ export default function Results() {
           className="icon-btn"
           type="button"
           aria-label="Atualizar"
-          disabled={query.isFetching}
-          onClick={() => query.refetch()}
+          disabled={latestQuery.isFetching || query.isFetching}
+          onClick={() => {
+            void latestQuery.refetch();
+            if (contest && !future && contest !== latest?.contest)
+              void specific.refetch();
+          }}
         >
           <RefreshCw size={20} />
         </button>
       </form>
-      {query.isFetching && (
-        <div role="status" className="notice">
-          <LoaderCircle className="spin" />
-          Consultando resultado…
-        </div>
-      )}
-      {query.isError && (
-        <div className="notice warning">
-          A consulta online não respondeu.{" "}
-          {current
-            ? "Exibindo resultado salvo."
-            : "Você pode inserir um resultado manualmente."}{" "}
-          <a
-            href="https://loterias.caixa.gov.br"
-            target="_blank"
-            rel="noreferrer"
-          >
-            Portal da Caixa <ExternalLink size={13} />
-          </a>
-        </div>
-      )}
-      {current && <DrawCard d={current} />}
-      <h2 className="section-title">Histórico de consultas</h2>
-      {history.length ? (
-        history.slice((p - 1) * 5, p * 5).map((d) => (
-          <button
-            key={key(d.mode, d.contest)}
-            className="history-row panel"
-            onClick={() => {
-              setContest(d.contest);
-              setInput(String(d.contest));
-            }}
-          >
-            <span>
-              <b>Concurso {d.contest}</b>
-              <small>{d.date}</small>
-            </span>
-            <Balls mode={d.mode} numbers={d.numbers} />
-          </button>
-        ))
-      ) : (
-        <div className="empty panel">
-          Os concursos consultados ficarão disponíveis aqui.
-        </div>
-      )}
-      <Pagination page={p} total={history.length} size={5} onChange={setPage} />
+      <section id="contest-detail" className="contest-detail">
+        {!future && query.isFetching && (
+          <div role="status" className="notice">
+            <LoaderCircle className="spin" /> Consultando resultado…
+          </div>
+        )}
+        {!future && query.isError && (
+          <div className="notice warning">
+            A consulta online não respondeu.{" "}
+            {current
+              ? "Exibindo resultado salvo."
+              : "Você pode inserir um resultado manualmente."}{" "}
+            <a
+              href="https://loterias.caixa.gov.br"
+              target="_blank"
+              rel="noreferrer"
+            >
+              Portal da Caixa <ExternalLink size={13} />
+            </a>
+          </div>
+        )}
+        {future && (
+          <article className="draw-card scheduled-card">
+            <div className="spread">
+              <ModeTag mode={mode} />
+              <span className="status pending">Aguardando sorteio</span>
+            </div>
+            <h2>Concurso {contest}</h2>
+            <div className="draw-meta">
+              <Calendar size={18} />
+              <span>Data prevista: {formatDate(nextDate)}</span>
+            </div>
+            {upcoming?.contest === contest &&
+              latest &&
+              latest.nextPrize > 0 && (
+                <p>
+                  Estimativa divulgada pela Caixa:{" "}
+                  <b>{money(latest.nextPrize)}</b>
+                </p>
+              )}
+            <p className="muted">
+              Resultado e premiação disponíveis somente após a apuração oficial.
+            </p>
+          </article>
+        )}
+        {current && <DrawCard d={current} />}
+      </section>
+      <div className="panel contest-panel">
+        <ContestBrowser
+          key={mode}
+          mode={mode}
+          latest={latest}
+          selected={contest ?? latest?.contest}
+          onSelect={selectContest}
+        />
+      </div>
       {manual && (
         <ManualDraw
           mode={mode}

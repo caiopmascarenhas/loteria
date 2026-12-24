@@ -1014,3 +1014,142 @@ footer {
     transition-duration: 0.01ms !important;
   }
 }
+.contest-panel {
+  padding: 20px;
+  margin: 18px 0;
+}
+.contest-browser {
+  display: grid;
+  gap: 11px;
+}
+.contest-browser h3 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.contest-browser > small a {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: #367750;
+}
+.contest-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 61px;
+  padding: 12px 14px;
+  text-align: left;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  color: #243d30;
+}
+.contest-row:hover {
+  background: #f3f7f1;
+}
+.contest-row-info {
+  display: grid;
+  gap: 4px;
+  flex-shrink: 0;
+}
+.contest-row-info small {
+  font-weight: 400;
+}
+.contest-row-tail {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 7px;
+  flex-shrink: 0;
+}
+.contest-row .status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.contest-row .balls {
+  justify-content: flex-end;
+  flex: 1;
+  gap: 4px;
+}
+.contest-row .ball {
+  height: 27px;
+  min-width: 27px;
+  font-size: 11px;
+}
+.contest-selected {
+  border-color: #3d8055;
+  background: #eef6eb;
+}
+.upcoming-row {
+  background: #f3f8ef;
+  border-color: #cfe3c9;
+}
+.contest-list {
+  display: grid;
+  gap: 8px;
+}
+.contest-list-heading {
+  margin-top: 12px;
+}
+.contest-pagination {
+  padding: 8px 0 0;
+}
+.contest-browser.compact {
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  padding: 12px;
+  background: #f8faf7;
+}
+.contest-date-fields {
+  align-items: end;
+}
+.game-draw-date {
+  display: block;
+  margin-top: 3px;
+  color: #3d7655;
+}
+.contest-detail {
+  scroll-margin-top: 85px;
+}
+.scheduled-card {
+  border-color: #cfe3c9;
+}
+.contest-detail:empty {
+  display: none;
+}
+@media (max-width: 720px) {
+  .contest-panel {
+    padding: 14px;
+  }
+  .contest-row {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .contest-row .balls {
+    order: 3;
+    flex-basis: 100%;
+    justify-content: flex-start;
+  }
+  .contest-row-tail {
+    margin-left: auto;
+  }
+  .contest-browser.compact .contest-row {
+    min-height: 56px;
+  }
+  .contest-date-fields {
+    grid-template-columns: 1fr 1fr;
+  }
+  .contest-date-fields button {
+    font-size: 13px;
+  }
+  .contest-row-info b {
+    font-size: 14px;
+  }
+  .contest-browser .spread > small {
+    font-size: 11px;
+  }
+}
