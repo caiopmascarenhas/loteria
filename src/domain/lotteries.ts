@@ -123,6 +123,7 @@ export const gameSchema = z
     cost: z.number().finite().nonnegative(),
     date: z.string(),
     drawDate: z.string().optional(),
+    poolId: z.string().min(1).optional(),
     note: z.string().max(1000),
     extra: z.string().max(100),
     source: z.enum(["manual", "image", "pdf"]),

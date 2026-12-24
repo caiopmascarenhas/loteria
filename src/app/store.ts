@@ -12,6 +12,10 @@ import {
   importSnapshot,
   storageFailed,
   gameSelectors,
+  poolSelectors,
+  savePool,
+  deletePool,
+  linkPoolGames,
   STORAGE,
 } from "../features/vault";
 import { lotteryApi } from "../services/lotteryApi";
@@ -31,6 +35,9 @@ start({
   matcher: isAnyOf(
     saveGame,
     deleteGame,
+    savePool,
+    deletePool,
+    linkPoolGames,
     saveDraw,
     importSnapshot,
     lotteryApi.endpoints.getDraw.matchFulfilled,
@@ -44,6 +51,7 @@ start({
           version: 1,
           games: gameSelectors.selectAll(v),
           draws: Object.values(v.draws),
+          pools: poolSelectors.selectAll(v.pools),
         }),
       );
       if (v.storageError) api.dispatch(storageFailed(false));

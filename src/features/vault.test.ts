@@ -6,7 +6,15 @@ vi.stubGlobal("localStorage", {
   removeItem: (k: string) => data.delete(k),
 });
 import { store } from "../app/store";
-import { saveGame, deleteGame, STORAGE, snapshotSchema } from "./vault";
+import {
+  saveGame,
+  deleteGame,
+  savePool,
+  deletePool,
+  linkPoolGames,
+  STORAGE,
+  snapshotSchema,
+} from "./vault";
 import type { Game } from "../domain/lotteries";
 const game: Game = {
   id: "abc",
@@ -37,5 +45,44 @@ describe("persistência", () => {
     expect(snapshotSchema.parse(JSON.parse(data.get(STORAGE)!)).games).toEqual(
       [],
     );
+  });
+});
+
+describe("persistência de bolões", () => {
+  const p = {
+    id: "pool-test",
+    name: "Grupo teste",
+    totalShares: 2,
+    participants: [
+      { id: "p", name: "Teste", shares: 1, contributionPaid: false },
+    ],
+    createdAt: "2026-12-24",
+    note: "",
+  };
+  beforeEach(() => {
+    store.dispatch(deleteGame(game.id));
+    store.dispatch(deletePool(p.id));
+    data.clear();
+  });
+  it("aceita snapshots legados sem bolões", () =>
+    expect(
+      snapshotSchema.parse({ version: 1, games: [game], draws: [] }).pools,
+    ).toEqual([]));
+  it("salva participantes e vínculos no mesmo snapshot", () => {
+    store.dispatch(savePool(p));
+    store.dispatch(saveGame(game));
+    store.dispatch(linkPoolGames({ poolId: p.id, gameIds: [game.id] }));
+    const snap = snapshotSchema.parse(JSON.parse(data.get(STORAGE)!));
+    expect(snap.pools).toEqual([p]);
+    expect(snap.games[0]?.poolId).toBe(p.id);
+  });
+  it("excluir bolão desvincula, mas não apaga comprovante", () => {
+    store.dispatch(savePool(p));
+    store.dispatch(saveGame({ ...game, poolId: p.id }));
+    store.dispatch(deletePool(p.id));
+    const snap = snapshotSchema.parse(JSON.parse(data.get(STORAGE)!));
+    expect(snap.pools).toEqual([]);
+    expect(snap.games[0]?.id).toBe(game.id);
+    expect(snap.games[0]?.poolId).toBeUndefined();
   });
 });

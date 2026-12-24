@@ -35,3 +35,7 @@ Referências:
 ## Calendário de concursos
 
 O cadastro sugere o próximo concurso informado pela API (`numeroConcursoProximo`, `dataProximoConcurso`), sem estimar datas não divulgadas. A lista de concursos realizados consulta cinco por página, reutilizando o cache RTK Query e os resultados já salvos. A data de compra e a data prevista do sorteio são campos separados; backups antigos continuam compatíveis. Concursos futuros além do próximo divulgado podem ser registrados manualmente com a data do cronograma oficial.
+
+## Bolões
+
+Registre bolões de comprovantes já adquiridos, o total de cotas do comprovante, participantes e cotas de cada pessoa. Vincule jogos existentes ou registre comprovantes no bolão. O vínculo é exclusivo e a exclusão do bolão preserva os jogos. O valor de cada jogo deve corresponder ao valor integral da aposta registrada; o prêmio é o integral da combinação conferida pelo motor de resultados. O rateio de valores conhecidos usa aritmética em centavos e maiores restos, sem redistribuir cotas de terceiros não cadastrados. Enquanto houver resultado, rateio ou modalidade a conferir, os prêmios conhecidos são parciais. A contribuição é calculada proporcionalmente ao custo integral, e o status "recebido" é anotado manualmente, sem transações. Os dados e backups incluem bolões e participantes, mantendo compatibilidade com backups anteriores.

@@ -20,10 +20,12 @@ import {
   Wallet,
   TicketCheck,
   Menu,
+  Users,
 } from "lucide-react";
 import { useAppDispatch, useAppSelector, useAppStore } from "./app/hooks";
 import {
   gameSelectors,
+  poolSelectors,
   deleteGame,
   saveGame,
   importSnapshot,
@@ -42,10 +44,12 @@ import { lotteryApi } from "./services/lotteryApi";
 import { Balls, ModeTag, Modal, Pagination } from "./components/Shared";
 import GameForm from "./components/GameForm";
 import Results from "./components/Results";
-type Page = "home" | "games" | "results" | "prizes" | "settings";
+import Pools from "./components/Pools";
+type Page = "home" | "games" | "pools" | "results" | "prizes" | "settings";
 const nav = [
   { id: "home", label: "Visão geral", icon: LayoutDashboard },
   { id: "games", label: "Meus jogos", icon: Ticket },
+  { id: "pools", label: "Bolões", icon: Users },
   { id: "results", label: "Resultados", icon: ChartNoAxesCombined },
   { id: "prizes", label: "Premiações", icon: Trophy },
   { id: "settings", label: "Configurações", icon: Settings },
@@ -68,6 +72,7 @@ export default function App() {
   );
   const [page, setPage] = useState<Page>("home"),
     [form, setForm] = useState<Game | true | null>(null),
+    [formPoolId, setFormPoolId] = useState<string | undefined>(undefined),
     [filter, setFilter] = useState("all"),
     [modeFilter, setModeFilter] = useState("all"),
     [search, setSearch] = useState(""),
@@ -134,6 +139,7 @@ export default function App() {
             version: 1,
             games: gameSelectors.selectAll(state),
             draws: Object.values(state.draws),
+            pools: poolSelectors.selectAll(state.pools),
           },
           null,
           2,
@@ -155,7 +161,7 @@ export default function App() {
       const snap = snapshotSchema.parse(JSON.parse(await file.text()));
       dispatch(importSnapshot(snap));
       setMessage(
-        "Backup importado. Os jogos foram mesclados por identificador.",
+        "Backup importado. Os jogos e bolões foram mesclados por identificador.",
       );
     } catch {
       setMessage("Backup inválido ou incompatível.");
@@ -182,6 +188,11 @@ export default function App() {
       <div className="spread game-heading">
         <div>
           <h3>Concurso {g.contest}</h3>
+          {g.poolId && v.pools.entities[g.poolId] && (
+            <small className="pool-game-label">
+              <Users size={13} /> {v.pools.entities[g.poolId]?.name}
+            </small>
+          )}
           <small>
             Compra: {formatDate(g.date)} · {money(g.cost)}
           </small>
@@ -257,7 +268,7 @@ export default function App() {
       label: "Valor registrado",
       value: money(spent),
       icon: Wallet,
-      small: "Total de comprovantes",
+      small: "Valor integral dos comprovantes",
     },
     {
       label: "Jogos premiados",
@@ -535,6 +546,22 @@ export default function App() {
               />
             </>
           )}
+          {page === "pools" && (
+            <Pools
+              onRegister={(id) => {
+                setFormPoolId(id);
+                setForm(true);
+              }}
+              onEditGame={(g) => setForm(g)}
+              onReviewGame={(g) => {
+                setManualGame(g);
+                setManualStatus(g.manual?.status ?? "won");
+                setManualPrize(
+                  g.manual?.prize == null ? "" : String(g.manual.prize),
+                );
+              }}
+            />
+          )}
           {page === "results" && <Results />}
           {page === "settings" && (
             <>
@@ -592,24 +619,26 @@ export default function App() {
         </div>
       </main>
       <nav className="bottom-nav">
-        {nav.slice(0, 4).map((n) => (
-          <button
-            key={n.id}
-            className={page === n.id ? "selected" : ""}
-            onClick={() => go(n.id)}
-          >
-            <n.icon size={22} />
-            <small>
-              {n.id === "home"
-                ? "Início"
-                : n.id === "games"
-                  ? "Jogos"
-                  : n.id === "prizes"
-                    ? "Prêmios"
-                    : n.label}
-            </small>
-          </button>
-        ))}
+        {nav
+          .filter((n) => n.id !== "settings")
+          .map((n) => (
+            <button
+              key={n.id}
+              className={page === n.id ? "selected" : ""}
+              onClick={() => go(n.id)}
+            >
+              <n.icon size={22} />
+              <small>
+                {n.id === "home"
+                  ? "Início"
+                  : n.id === "games"
+                    ? "Jogos"
+                    : n.id === "prizes"
+                      ? "Prêmios"
+                      : n.label}
+              </small>
+            </button>
+          ))}
         <button
           className={page === "settings" ? "selected" : ""}
           onClick={() => go("settings")}
@@ -621,7 +650,11 @@ export default function App() {
       {form && (
         <GameForm
           existing={form === true ? undefined : form}
-          close={() => setForm(null)}
+          initialPoolId={formPoolId}
+          close={() => {
+            setForm(null);
+            setFormPoolId(undefined);
+          }}
         />
       )}
       {deleteId && (

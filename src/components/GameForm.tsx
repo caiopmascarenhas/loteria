@@ -9,7 +9,7 @@ import {
 } from "../domain/lotteries";
 import { readReceipt, parseReceipt } from "../services/receipt";
 import { useAppDispatch } from "../app/hooks";
-import { saveGame } from "../features/vault";
+import { saveGame, poolSelectors } from "../features/vault";
 import { Modal } from "./Shared";
 import ContestBrowser, { useLatestContest } from "./ContestBrowser";
 import { toDateInput } from "../domain/contests";
@@ -18,12 +18,16 @@ import { useAppSelector } from "../app/hooks";
 import { key } from "../domain/lotteries";
 export default function GameForm({
   existing,
+  initialPoolId,
   close,
 }: {
   existing?: Game;
+  initialPoolId?: string;
   close: () => void;
 }) {
   const dispatch = useAppDispatch();
+  const pools = useAppSelector((s) => poolSelectors.selectAll(s.vault.pools));
+  const [poolId, setPoolId] = useState(existing?.poolId ?? initialPoolId ?? "");
   const [mode, setMode] = useState<Mode>(existing?.mode ?? "megasena"),
     [contest, setContest] = useState<string | undefined>(
       existing ? String(existing.contest) : undefined,
@@ -95,6 +99,7 @@ export default function GameForm({
         mode,
         contest: contestNumber,
         drawDate: drawDate || undefined,
+        poolId: poolId || undefined,
         numbers: line
           .trim()
           .split(/[\s,;]+/)
@@ -105,6 +110,18 @@ export default function GameForm({
         extra,
         source,
         createdAt: existing?.createdAt ?? new Date().toISOString(),
+        manual:
+          existing?.manual &&
+          existing.mode === mode &&
+          existing.contest === contestNumber &&
+          existing.numbers.join(" ") ===
+            line
+              .trim()
+              .split(/[\s,;]+/)
+              .map(Number)
+              .join(" ")
+            ? existing.manual
+            : undefined,
       }),
     );
     const invalid = parsed.findIndex((p) => !p.success);
@@ -326,6 +343,23 @@ export default function GameForm({
             />
           </label>
         </div>
+        {pools.length > 0 && (
+          <label>
+            Bolão (opcional)
+            <select value={poolId} onChange={(e) => setPoolId(e.target.value)}>
+              <option value="">Jogo individual</option>
+              {pools.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                </option>
+              ))}
+            </select>
+            <small>
+              Vincule apenas jogos do mesmo comprovante coletivo. Informe o
+              valor integral do jogo.
+            </small>
+          </label>
+        )}
         <label>
           Observação
           <textarea

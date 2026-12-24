@@ -1,0 +1,183 @@
+import { useState } from "react";
+import { Plus, Trash2, Users } from "lucide-react";
+import { Modal } from "./Shared";
+import { poolSchema, type Pool, type Participant } from "../domain/pools";
+import { useAppDispatch } from "../app/hooks";
+import { savePool } from "../features/vault";
+
+const newParticipant = (): Participant => ({
+  id: crypto.randomUUID(),
+  name: "",
+  shares: 1,
+  contributionPaid: false,
+});
+export default function PoolForm({
+  pool,
+  close,
+  onSaved,
+}: {
+  pool?: Pool;
+  close: () => void;
+  onSaved: (id: string) => void;
+}) {
+  const dispatch = useAppDispatch();
+  const [name, setName] = useState(pool?.name ?? "");
+  const [shares, setShares] = useState(String(pool?.totalShares ?? ""));
+  const [note, setNote] = useState(pool?.note ?? "");
+  const [participants, setParticipants] = useState<Participant[]>(
+    pool?.participants ?? [],
+  );
+  const [error, setError] = useState("");
+  const total = participants.reduce((s, p) => s + p.shares, 0);
+  const update = (id: string, patch: Partial<Participant>) =>
+    setParticipants((ps) =>
+      ps.map((p) => (p.id === id ? { ...p, ...patch } : p)),
+    );
+  return (
+    <Modal title={pool ? "Editar bolão" : "Registrar bolão"} close={close}>
+      <form
+        className="form"
+        onSubmit={(e) => {
+          e.preventDefault();
+          const parsed = poolSchema.safeParse({
+            id: pool?.id ?? crypto.randomUUID(),
+            name,
+            totalShares: Number(shares),
+            participants,
+            note,
+            createdAt: pool?.createdAt ?? new Date().toISOString(),
+          });
+          if (!parsed.success) {
+            setError(parsed.error.issues[0]?.message ?? "Confira os campos.");
+            return;
+          }
+          dispatch(savePool(parsed.data));
+          onSaved(parsed.data.id);
+          close();
+        }}
+      >
+        <p>
+          Organize um bolão já adquirido e registre a distribuição das cotas do
+          comprovante.
+        </p>
+        <label>
+          Nome do bolão
+          <input
+            required
+            maxLength={120}
+            placeholder="Identificação do bolão"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+          />
+        </label>
+        <label>
+          Total de cotas do comprovante
+          <input
+            required
+            type="number"
+            min="1"
+            max="1000000"
+            step="1"
+            inputMode="numeric"
+            placeholder="Ex.: 10"
+            value={shares}
+            onChange={(e) => setShares(e.target.value)}
+          />
+          <small>
+            Inclua todas as cotas, mesmo as pertencentes a pessoas não
+            cadastradas.
+          </small>
+        </label>
+        <div className="spread">
+          <h3 className="pool-heading">
+            <Users size={18} /> Participantes
+          </h3>
+          <span
+            className={"status " + (total > Number(shares) ? "pending" : "")}
+          >
+            {total} de {shares || "—"} cotas
+          </span>
+        </div>
+        {participants.map((p, i) => (
+          <div className="participant-editor" key={p.id}>
+            <div className="spread">
+              <b>Participante {i + 1}</b>
+              <button
+                type="button"
+                className="icon-btn"
+                aria-label={"Remover participante " + (i + 1)}
+                onClick={() =>
+                  setParticipants((ps) => ps.filter((x) => x.id !== p.id))
+                }
+              >
+                <Trash2 size={17} />
+              </button>
+            </div>
+            <div className="participant-fields">
+              <label>
+                Nome
+                <input
+                  required
+                  maxLength={100}
+                  value={p.name}
+                  onChange={(e) => update(p.id, { name: e.target.value })}
+                  placeholder="Nome ou apelido"
+                />
+              </label>
+              <label>
+                Cotas
+                <input
+                  required
+                  min="1"
+                  max="1000000"
+                  step="1"
+                  type="number"
+                  inputMode="numeric"
+                  value={p.shares || ""}
+                  onChange={(e) =>
+                    update(p.id, { shares: Number(e.target.value) })
+                  }
+                />
+              </label>
+            </div>
+            <label className="check-label">
+              <input
+                type="checkbox"
+                checked={p.contributionPaid}
+                onChange={(e) =>
+                  update(p.id, { contributionPaid: e.target.checked })
+                }
+              />{" "}
+              Contribuição já recebida
+            </label>
+          </div>
+        ))}
+        <button
+          type="button"
+          className="secondary"
+          onClick={() => setParticipants((ps) => [...ps, newParticipant()])}
+        >
+          <Plus size={18} /> Adicionar participante
+        </button>
+        <label>
+          Observação
+          <textarea
+            rows={2}
+            maxLength={1000}
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            placeholder="Referência do comprovante, observações…"
+          />
+        </label>
+        {error && (
+          <p role="alert" className="error">
+            {error}
+          </p>
+        )}
+        <button type="submit" className="primary wide">
+          Salvar bolão
+        </button>
+      </form>
+    </Modal>
+  );
+}
