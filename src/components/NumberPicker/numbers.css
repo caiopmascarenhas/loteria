@@ -1,8 +1,8 @@
 .number-picker { display:grid; grid-template-columns:minmax(0,1fr); gap:12px; padding:15px; border:1px solid var(--line); background:#f7faf5; border-radius:16px; min-width:0; max-width:100%; }
 .picker-heading h3 { font-size:16px; }
 .picker-heading .status { display:flex; align-items:center; gap:4px; flex-shrink:0; }
-.picker-tickets { display:flex; flex-wrap:wrap; gap:6px; }
-.ticket-tab { min-height:40px; padding:7px 10px; font-size:12px; background:#fff; border:1px solid #dce7d9; color:#385649; }
+.picker-tickets { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; min-width:0; }
+.picker-tickets .ticket-tab { display:flex; align-items:center; justify-content:center; gap:4px; width:100%; min-width:0; height:44px; min-height:44px; padding:4px; white-space:nowrap; font-size:12px; background:#fff; border:1px solid #dce7d9; color:#385649; }
 .ticket-tab.current { border-color:#236a48; background:#e4f2e5; color:#164733; }
 .number-grid, .position-options { display:grid; grid-template-columns:repeat(10,minmax(0,1fr)); gap:6px; }
 .number-option { width:100%; max-width:100%; min-width:0; height:auto; min-height:40px; aspect-ratio:1; border:1px solid #d9e4d8; border-radius:12px; padding:0; font-size:14px; font-weight:750; font-variant-numeric:tabular-nums; color:#315643; background:#fff; }
@@ -30,3 +30,7 @@
 .recognized-game > span:first-child { font-size:12px; }
 .recognized-numbers { display:flex; flex-wrap:wrap; gap:5px; }
 .recognized-numbers > span { display:grid; place-items:center; min-width:27px; min-height:27px; padding:2px 4px; background:#206b47; color:white; border-radius:8px; font-size:12px; font-variant-numeric:tabular-nums; }
+
+.picker-tickets .ticket-tab svg { flex-shrink:0; }
+@media(max-width:767px) { .picker-tickets { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+@media(max-width:350px) { .picker-tickets { grid-template-columns:repeat(2,minmax(0,1fr)); } }
