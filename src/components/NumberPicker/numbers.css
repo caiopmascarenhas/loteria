@@ -36,7 +36,9 @@
 @media(max-width:350px) { .picker-tickets { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 
 /* Keep large imported batches independently scrollable without reserving empty space. */
-.picker-tickets, .recognized-games { max-height: min(280px, 35dvh); overflow-y:auto; overflow-x:hidden; overscroll-behavior-y:contain; align-content:start; scrollbar-width:thin; }
+.picker-tickets { max-height: min(280px, 35dvh); overflow-y:auto; overflow-x:hidden; overscroll-behavior-y:contain; align-content:start; scrollbar-width:thin; }
 .picker-tickets { grid-auto-rows:44px; }
-.recognized-games { grid-auto-rows:max-content; }
-.recognized-games > b { position:sticky; top:0; z-index:1; background:#f7faf5; padding:4px 0; }
+.recognized-games { min-width:0; }
+.recognized-games .recognized-game { width:100%; min-width:0; max-width:100%; justify-items:stretch; }
+.recognized-games .recognized-numbers { display:flex; flex-wrap:nowrap; width:100%; min-width:0; max-width:100%; overflow-x:auto; overflow-y:hidden; overscroll-behavior-x:contain; scrollbar-width:thin; padding-bottom:3px; }
+.recognized-games .recognized-numbers > span { flex:1 0 32px; min-width:32px; min-height:32px; box-sizing:border-box; }
