@@ -25,11 +25,6 @@ export default function GameForm({ existing, initialPoolId, close }: {
   const preferredMode = useRef<Mode>("megasena");
   useEffect(() => () => processing.current?.abort(), []);
   const [confirmClose, setConfirmClose] = useState(false);
-  const [sourceMenu, setSourceMenu] = useState(false);
-  const photoInput = useRef<HTMLInputElement>(null);
-  const cameraInput = useRef<HTMLInputElement>(null);
-  const fileInput = useRef<HTMLInputElement>(null);
-  const openSource = (input: HTMLInputElement | null) => { input?.click(); setSourceMenu(false); };
   const active = nextReceipt(items, completed);
   const pending = items.filter(item => item.status === "ready" && !completed[item.id]).length;
   const saved = items.filter(item => completed[item.id] === "saved").length;
@@ -75,18 +70,20 @@ export default function GameForm({ existing, initialPoolId, close }: {
       {!existing && (
         <>
           <div className="import-options batch-import-options">
-            <button type="button" className="upload" disabled={busy} onClick={() => setSourceMenu(true)}>
-              <Camera /><b>Importar prints</b><small>Uma ou várias fotos</small>
-            </button>
-            <button type="button" className="upload" disabled={busy} onClick={() => setSourceMenu(true)}>
-              <FileText /><b>Importar arquivos</b><small>PDFs e imagens</small>
-            </button>
-            <input hidden ref={photoInput} disabled={busy} type="file" multiple accept="image/*"
-              onChange={e => { const files = Array.from(e.target.files ?? []); e.target.value = ""; void importFiles(files); }} />
-            <input hidden ref={cameraInput} disabled={busy} type="file" accept="image/*" capture="environment"
-              onChange={e => { const files = Array.from(e.target.files ?? []); e.target.value = ""; void importFiles(files); }} />
-            <input hidden ref={fileInput} disabled={busy} type="file" multiple accept=".pdf,.png,.jpg,.jpeg,.webp,.heic,.heif,application/pdf"
-              onChange={e => { const files = Array.from(e.target.files ?? []); e.target.value = ""; void importFiles(files); }} />
+            <label className="upload">
+              <Camera />
+              <b>Importar prints</b>
+              <small>Uma ou várias fotos</small>
+              <input disabled={busy} type="file" multiple accept="image/*"
+                onChange={e => { const files = Array.from(e.target.files ?? []); e.target.value = ""; void importFiles(files); }} />
+            </label>
+            <label className="upload">
+              <FileText />
+              <b>Importar arquivos</b>
+              <small>PDFs e imagens</small>
+              <input disabled={busy} type="file" multiple accept="image/*,application/pdf,.pdf"
+                onChange={e => { const files = Array.from(e.target.files ?? []); e.target.value = ""; void importFiles(files); }} />
+            </label>
           </div>
           {progress && <div className="notice receipt-progress" role="status"><ScanLine size={20} /><span>{progress}</span></div>}
           {error && <p role="alert" className="error">{error}</p>}
@@ -131,16 +128,6 @@ export default function GameForm({ existing, initialPoolId, close }: {
           <button type="button" className="primary wide" disabled={busy} onClick={close}>Concluir</button>
           <button type="button" className="secondary wide" disabled={busy} onClick={() => { setItems([]); setCompleted({}); }}>Registrar manualmente</button>
         </div>
-      )}
-      {sourceMenu && (
-        <Modal title="Importar comprovantes" size="compact" close={() => setSourceMenu(false)}>
-          <div className="form">
-            <button type="button" className="secondary wide" onClick={() => openSource(photoInput.current)}> <ScanLine size={20} /> Fototeca</button>
-            <button type="button" className="secondary wide" onClick={() => openSource(cameraInput.current)}> <Camera size={20} /> Tirar foto</button>
-            <button type="button" className="secondary wide" onClick={() => openSource(fileInput.current)}> <FileText size={20} /> Escolher arquivos</button>
-            <button type="button" className="text-btn wide" onClick={() => setSourceMenu(false)}>Cancelar</button>
-          </div>
-        </Modal>
       )}
       {confirmClose && (
         <Modal title="Encerrar importação?" size="compact" close={() => setConfirmClose(false)}>
