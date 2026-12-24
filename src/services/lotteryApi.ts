@@ -1,5 +1,6 @@
 import { createApi, fakeBaseQuery } from "@reduxjs/toolkit/query/react";
 import { z } from "zod";
+import { isViradaContest, viradaResultCandidates, previousRegularContest } from "../domain/megaVirada";
 import {
   type Mode,
   drawSchema,
@@ -35,18 +36,25 @@ export const lotteryApi = createApi({
   endpoints: (b) => ({
     getDraw: b.query<Draw, { mode: Mode; contest?: number }>({
       async queryFn({ mode, contest }, api) {
-        const suffix = contest ? String(contest) : "";
+        const apiMode = mode === "megadavirada" ? "megasena" : mode;
+        const candidates: (number | undefined)[] = contest !== undefined ? [contest]
+          : mode === "megadavirada" ? viradaResultCandidates().slice(0, 2).map(e => e.contest)
+          : [undefined];
+        if (mode === "megasena" && contest && isViradaContest(contest))
+          return { error: { message: "Este concurso pertence à Mega da Virada." } };
+        for (const target of candidates) {
+        const suffix = target ? String(target) : "";
         const urls = [
           [
             "caixa",
             "https://servicebus2.caixa.gov.br/portaldeloterias/api/" +
-              mode +
+              apiMode +
               (suffix ? "/" + suffix : ""),
           ],
           [
             "guidi",
             "https://api.guidi.dev.br/loteria/" +
-              mode +
+              apiMode +
               "/" +
               (suffix || "ultimo"),
           ],
@@ -59,7 +67,14 @@ export const lotteryApi = createApi({
             });
             if (!response.ok) continue;
             const d = rawSchema.parse(await response.json());
-            if (contest && d.numero !== contest) continue;
+            if (target && d.numero !== target) continue;
+            // An ordinary latest-result request may return the annual special.
+            if (mode === "megasena" && isViradaContest(d.numero)) {
+              if (!target) candidates.push(previousRegularContest(d.numero));
+              break;
+            }
+            // Never award a regular draw to a ticket registered as Mega da Virada.
+            if (mode === "megadavirada" && !isViradaContest(d.numero)) continue;
             const result = drawSchema.parse({
               mode,
               contest: d.numero,
@@ -93,6 +108,7 @@ export const lotteryApi = createApi({
           } catch {
             if (api.signal.aborted) break;
           }
+        }
         }
         return {
           error: {

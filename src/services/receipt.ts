@@ -1,4 +1,4 @@
-import { modeKeys, modes, type Mode } from "../domain/lotteries";
+import { contestMode, modeKeys, modes, type Mode } from "../domain/lotteries";
 export async function readReceipt(
   file: File,
   onProgress: (s: string) => void,
@@ -73,24 +73,29 @@ const normalize = (s: string) =>
     .replace(/[^a-z0-9\n ]/g, " ");
 export function parseReceipt(text: string, preferred: Mode) {
   const normalized = normalize(text);
-  const mode =
-    modeKeys.find(
+  const detectedMode =
+    (/mega\s+da\s+virada|megadavirada/.test(normalized) ? "megadavirada" : undefined) ?? modeKeys.find(
       (k) =>
         normalized.includes(normalize(modes[k].name).trim()) ||
         normalized.includes(k),
     ) ?? preferred;
-  const contest =
-    normalized.match(/concurso\s*(?:n(?:o|umero)?\s*)?(\d{1,6})/i)?.[1] ?? "";
+  const contests = [...normalized.matchAll(/concurso\s*(?:n(?:o|umero)?\s*)?(\d{1,6})/gi)].map(m => m[1]);
+  const contest = contests[0] ?? "";
+  const mode = contestMode(detectedMode, Number(contest));
   const m = modes[mode];
   const rows = text.split(/\r?\n/).flatMap((line) => {
-    const clean = line.trim().replace(/^[A-Z]\s*[:.)-]?\s+/, "");
+    const clean = line.trim()
+      .replace(/^(?:jogo|aposta)\s*(?:[A-Z]|\d{1,3})\s*[:.)-]\s*/i, "")
+      .replace(/^[A-Z]\s*[:.)-]?\s+/, "");
+    if (mode === "federal" && /^\d{5}$/.test(clean)) return [String(Number(clean))];
     if (!/^\d{1,2}(?:[\s,;.-]+\d{1,2})+$/.test(clean)) return [];
     const values = clean.split(/[\s,;.-]+/).map(Number);
     return values.length >= m.min &&
-      values.length <= m.max &&
+      values.length <= (mode === "supersete" ? 7 : m.max) &&
+      (mode === "supersete" || mode === "loteca" || new Set(values).size === values.length) &&
       values.every((n) => n >= m.first && n <= m.range)
       ? [values.join(" ")]
       : [];
   });
-  return { mode, contest, rows };
+  return { mode, contest, rows, ...(new Set(contests).size > 1 ? { ambiguous: true } : {}) };
 }

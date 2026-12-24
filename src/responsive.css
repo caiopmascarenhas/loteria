@@ -91,3 +91,40 @@ main, .content, .panel, .form > *, .spread > *, .pool-card, .draw-card {
   .total-banner { flex-wrap: wrap; }
   .import-options { grid-template-columns: minmax(0,1fr); }
 }
+
+/* Safari/iOS: implicit grid tracks and native date controls must not impose min-content widths. */
+.modal-body .form,
+.modal-body .form label,
+.modal-body .participant-editor,
+.modal-body .contest-browser,
+.modal-body .contest-list,
+.modal-body .pool-link-list {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  grid-template-columns: minmax(0, 1fr);
+}
+.modal-body input, .modal-body select, .modal-body textarea,
+.modal-body .form-grid, .modal-body .participant-fields,
+.modal-body .contest-row, .modal-body .upload {
+  box-sizing: border-box;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+input[type="date"] {
+  display: block;
+  -webkit-appearance: none;
+  appearance: none;
+  inline-size: 100%;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  box-sizing: border-box;
+  text-align: left;
+}
+input[type="date"]::-webkit-date-and-time-value {
+  min-width: 0;
+  min-height: 1.5em;
+  text-align: left;
+  margin: 0;
+}
+.modal-body .form button { min-inline-size: 0; white-space: normal; overflow-wrap: anywhere; }
+.modal-body .ocr-text { max-width: 100%; overflow-wrap: anywhere; white-space: pre-wrap; }

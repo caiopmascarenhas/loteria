@@ -13,12 +13,14 @@ import { useGetDrawQuery } from "../services/lotteryApi";
 import { type Draw, type Mode, key } from "../domain/lotteries";
 import {
   formatDate,
-  historicalNumbers,
-  scheduledContest,
+  contestHistory,
+  upcomingForMode,
+  knownContestDate,
   toDateInput,
   type ContestSelection,
 } from "../domain/contests";
 import { Balls } from "./Shared";
+import { viradaEdition } from "../domain/megaVirada";
 
 export function useLatestContest(mode: Mode) {
   const query = useGetDrawQuery({ mode }, { refetchOnMountOrArgChange: 120 });
@@ -31,7 +33,7 @@ export function useLatestContest(mode: Mode) {
       ),
   );
   const latest = query.currentData ?? cached;
-  return { latest, upcoming: scheduledContest(latest), query };
+  return { latest, upcoming: upcomingForMode(mode, latest), query };
 }
 
 function ContestRow({
@@ -44,13 +46,13 @@ function ContestRow({
 }: {
   mode: Mode;
   contest: number;
-  latest: Draw;
+  latest?: Draw;
   selected?: number;
   onSelect: (s: ContestSelection) => void;
   compact?: boolean;
 }) {
   const cached = useAppSelector((s) => s.vault.draws[key(mode, contest)]);
-  const existing = contest === latest.contest ? latest : cached;
+  const existing = contest === latest?.contest ? latest : cached;
   const query = useGetDrawQuery(
     { mode, contest },
     { skip: !!existing && existing.source !== "manual" },
@@ -65,17 +67,19 @@ function ContestRow({
       onClick={() =>
         onSelect({
           contest,
-          date: toDateInput(draw?.date),
+          date: toDateInput(draw?.date) || knownContestDate(mode, contest) || "",
           status: "completed",
         })
       }
     >
       <span className="contest-row-info">
-        <b>Concurso {contest}</b>
+        <b>{mode === "megadavirada" && viradaEdition(contest) ? "Edição " + viradaEdition(contest)?.year + " · " : ""}Concurso {contest}</b>
         <small>
           {draw
             ? formatDate(draw.date)
-            : query.isFetching
+            : knownContestDate(mode, contest)
+              ? formatDate(knownContestDate(mode, contest))
+              : query.isFetching
               ? "Consultando data…"
               : "Data indisponível"}
         </small>
@@ -110,14 +114,9 @@ export default function ContestBrowser({
   compact?: boolean;
 }) {
   const [page, setPage] = useState(1);
-  const next = scheduledContest(latest);
-  const numbers = latest
-    ? historicalNumbers(latest.contest, page, 5, latest.previousContest)
-    : [];
-  const hasMore =
-    !!latest &&
-    historicalNumbers(latest.contest, page + 1, 5, latest.previousContest)
-      .length > 0;
+  const next = upcomingForMode(mode, latest);
+  const numbers = contestHistory(mode, latest, page);
+  const hasMore = contestHistory(mode, latest, page + 1).length > 0;
   return (
     <section className={"contest-browser " + (compact ? "compact" : "")}>
       <div className="spread">
@@ -136,7 +135,7 @@ export default function ContestBrowser({
           onClick={() => onSelect(next)}
         >
           <span className="contest-row-info">
-            <b>Concurso {next.contest}</b>
+            <b>{mode === "megadavirada" && viradaEdition(next.contest) ? "Edição " + viradaEdition(next.contest)?.year + " · " : ""}Concurso {next.contest}</b>
             <small>Sorteio: {formatDate(next.date)}</small>
           </span>
           <span className="contest-row-tail">
@@ -162,9 +161,9 @@ export default function ContestBrowser({
       </small>
       <div className="spread contest-list-heading">
         <h3>Concursos anteriores</h3>
-        {latest && <small>Mais recentes primeiro</small>}
+        {numbers.length > 0 && <small>Mais recentes primeiro</small>}
       </div>
-      {latest ? (
+      {numbers.length > 0 ? (
         <>
           <div className="contest-list">
             {numbers.map((contest) => (

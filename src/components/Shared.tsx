@@ -13,7 +13,7 @@ export function Balls({
     <div className="balls">
       {numbers.map((n, i) => (
         <span key={i} className={"ball " + (hits.includes(n) ? "hit" : "")}>
-          {num(n, mode)}
+          {mode === "loteca" ? ["1", "X", "2"][n-1] ?? n : num(n, mode)}
         </span>
       ))}
     </div>

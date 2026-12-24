@@ -10,6 +10,7 @@ import {
 import { useGetDrawQuery } from "../services/lotteryApi";
 import {
   modeKeys,
+  contestMode,
   modes,
   key,
   money,
@@ -22,7 +23,7 @@ import { useAppDispatch, useAppSelector } from "../app/hooks";
 import { saveDraw } from "../features/vault";
 import { Balls, ModeTag, Modal } from "./Shared";
 import ContestBrowser, { useLatestContest } from "./ContestBrowser";
-import { formatDate } from "../domain/contests";
+import { formatDate, knownContestDate } from "../domain/contests";
 export function ManualDraw({
   mode,
   contest,
@@ -172,7 +173,8 @@ export default function Results() {
     [manual, setManual] = useState(false);
   const draws = useAppSelector((s) => s.vault.draws);
   const { latest, upcoming, query: latestQuery } = useLatestContest(mode);
-  const future = !!contest && !!latest && contest > latest.contest;
+  const future = !!contest && (contest === upcoming?.contest ||
+    (mode !== "megadavirada" && !!latest && contest > latest.contest));
   const specific = useGetDrawQuery(
     { mode, contest },
     { skip: !contest || future || contest === latest?.contest },
@@ -184,7 +186,7 @@ export default function Results() {
     : !contest || contest === latest?.contest
       ? latest
       : (specific.currentData ?? draws[key(mode, contest)]);
-  const nextDate = upcoming?.contest === contest ? upcoming?.date : undefined;
+  const nextDate = upcoming?.contest === contest ? upcoming?.date : knownContestDate(mode, contest ?? 0);
   const selectContest = (selection: { contest: number }) => {
     setContest(selection.contest);
     setInput(String(selection.contest));
@@ -207,6 +209,7 @@ export default function Results() {
         className="searchbar panel"
         onSubmit={(e) => {
           e.preventDefault();
+          if (input) setMode(contestMode(mode, Number(input)));
           setContest(input ? Number(input) : undefined);
         }}
       >
@@ -287,7 +290,7 @@ export default function Results() {
               <span>Data prevista: {formatDate(nextDate)}</span>
             </div>
             {upcoming?.contest === contest &&
-              latest &&
+              latest?.nextContest === contest &&
               latest.nextPrize > 0 && (
                 <p>
                   Estimativa divulgada pela Caixa:{" "}

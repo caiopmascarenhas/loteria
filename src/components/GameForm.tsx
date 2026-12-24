@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { Camera, FileText, ScanLine, Plus, Check } from "lucide-react";
 import {
   gameSchema,
+  contestMode,
   modes,
   modeKeys,
   type Game,
@@ -12,10 +13,12 @@ import { useAppDispatch } from "../app/hooks";
 import { saveGame, poolSelectors } from "../features/vault";
 import { Modal } from "./Shared";
 import ContestBrowser, { useLatestContest } from "./ContestBrowser";
-import { toDateInput } from "../domain/contests";
+import { toDateInput, knownContestDate } from "../domain/contests";
 import { useGetDrawQuery } from "../services/lotteryApi";
 import { useAppSelector } from "../app/hooks";
 import { key } from "../domain/lotteries";
+import NumberPicker from "./NumberPicker/NumberPicker";
+import { makeDraft, ticketNumbers, validDraft } from "./NumberPicker/numbers.helpers";
 export default function GameForm({
   existing,
   initialPoolId,
@@ -36,7 +39,8 @@ export default function GameForm({
       undefined,
     ),
     [showContests, setShowContests] = useState(false),
-    [rows, setRows] = useState(existing?.numbers.join(" ") ?? ""),
+    [drafts, setDrafts] = useState<number[][]>(() => [makeDraft(existing?.mode ?? "megasena", existing?.numbers)]),
+    [pickerVersion, setPickerVersion] = useState(0),
     [cost, setCost] = useState(existing ? String(existing.cost) : ""),
     [date, setDate] = useState(
       existing?.date ?? new Date().toLocaleDateString("sv-SE"),
@@ -49,8 +53,8 @@ export default function GameForm({
     [progress, setProgress] = useState(""),
     [error, setError] = useState(""),
     [raw, setRaw] = useState(""),
-    [review, setReview] = useState(false);
-  const m = modes[mode];
+    [review, setReview] = useState(false),
+    [recognizedCount, setRecognizedCount] = useState(0);
   const { latest, upcoming, query: latestQuery } = useLatestContest(mode);
   const contestValue = contest ?? (upcoming ? String(upcoming.contest) : "");
   const contestNumber = Number(contestValue);
@@ -66,8 +70,8 @@ export default function GameForm({
       skip:
         !lookupContest ||
         lookupContest !== contestNumber ||
-        !latest ||
-        lookupContest > latest.contest ||
+        lookupContest === upcoming?.contest ||
+        (mode !== "megadavirada" && (!latest || lookupContest > latest.contest)) ||
         !!cachedDraw,
     },
   );
@@ -77,7 +81,8 @@ export default function GameForm({
       : toDateInput(
           specific.currentData?.date ??
             cachedDraw?.date ??
-            (contestNumber === latest?.contest ? latest?.date : undefined),
+            (contestNumber === latest?.contest ? latest?.date : undefined) ??
+            knownContestDate(mode, contestNumber),
         );
   const drawDate =
     enteredDrawDate ??
@@ -88,22 +93,21 @@ export default function GameForm({
   const submit = (e: FormEvent) => {
     e.preventDefault();
     setError("");
-    const lines = rows.trim().split(/\n+/).filter(Boolean);
-    if (!lines.length || !contestValue || !cost || !date) {
+    if (!drafts.length || !contestValue || !cost || !date) {
       setError("Preencha o concurso, as dezenas, a data e o valor.");
       return;
     }
-    const parsed = lines.map((line, i) =>
+    if (drafts.some(d => !validDraft(mode, d))) {
+      setError("Complete as dezenas de todos os jogos antes de salvar."); return;
+    }
+    const parsed = drafts.map((draft) =>
       gameSchema.safeParse({
         id: existing?.id ?? crypto.randomUUID(),
         mode,
         contest: contestNumber,
         drawDate: drawDate || undefined,
         poolId: poolId || undefined,
-        numbers: line
-          .trim()
-          .split(/[\s,;]+/)
-          .map(Number),
+        numbers: ticketNumbers(mode, draft),
         cost: Number(cost),
         date,
         note,
@@ -115,11 +119,7 @@ export default function GameForm({
           existing.mode === mode &&
           existing.contest === contestNumber &&
           existing.numbers.join(" ") ===
-            line
-              .trim()
-              .split(/[\s,;]+/)
-              .map(Number)
-              .join(" ")
+            ticketNumbers(mode, draft).join(" ")
             ? existing.manual
             : undefined,
       }),
@@ -131,7 +131,7 @@ export default function GameForm({
       );
       return;
     }
-    if (existing && lines.length !== 1) {
+    if (existing && drafts.length !== 1) {
       setError("Edite apenas um jogo por vez.");
       return;
     }
@@ -148,11 +148,14 @@ export default function GameForm({
       const text = await readReceipt(file, setProgress);
       setRaw(text);
       const p = parseReceipt(text, mode);
+      if (p.ambiguous) throw Error("O arquivo contém concursos diferentes. Importe um comprovante por concurso para evitar registros incorretos.");
       setMode(p.mode);
       setContest(p.contest || "");
       setEnteredDrawDate(undefined);
       setLookupContest(p.contest ? Number(p.contest) : undefined);
-      if (p.rows.length) setRows(p.rows.join("\n"));
+      setDrafts(p.rows.length ? p.rows.map(row => makeDraft(p.mode, row.split(" ").map(Number))) : [makeDraft(p.mode)]);
+      setPickerVersion(v => v + 1);
+      setRecognizedCount(p.rows.length);
       setSource(
         file.type === "application/pdf" || file.name.endsWith(".pdf")
           ? "pdf"
@@ -161,7 +164,7 @@ export default function GameForm({
       setReview(true);
       if (!p.rows.length)
         setError(
-          "Não foi possível identificar as dezenas com segurança. Copie-as do texto reconhecido ou digite manualmente.",
+          "Não foi possível identificar as dezenas com segurança. Selecione as dezenas manualmente ou consulte o texto reconhecido.",
         );
     } catch (e) {
       setError(
@@ -209,8 +212,7 @@ export default function GameForm({
         {review && (
           <div className="notice">
             <Check size={20} />
-            Confira os campos reconhecidos antes de salvar. Nenhum arquivo é
-            enviado para análise externa.
+            {recognizedCount} jogo(s) identificado(s). Confira as dezenas destacadas abaixo antes de salvar.
           </div>
         )}
         {raw && (
@@ -224,7 +226,13 @@ export default function GameForm({
           <select
             value={mode}
             onChange={(e) => {
-              setMode(e.target.value as Mode);
+              const nextMode = e.target.value as Mode;
+              if (!((mode === "megasena" || mode === "megadavirada") &&
+                (nextMode === "megasena" || nextMode === "megadavirada"))) {
+                setDrafts([makeDraft(nextMode)]);
+                setPickerVersion(v => v + 1);
+              }
+              setMode(nextMode);
               setContest(undefined);
               setLookupContest(undefined);
               setEnteredDrawDate(undefined);
@@ -250,7 +258,12 @@ export default function GameForm({
                 setContest(e.target.value);
                 setEnteredDrawDate(undefined);
               }}
-              onBlur={() => setLookupContest(Number(contestValue) || undefined)}
+              onBlur={() => {
+                const n = Number(contestValue);
+                const correctMode = contestMode(mode, n);
+                if (correctMode !== mode) setMode(correctMode);
+                setLookupContest(n || undefined);
+              }}
               placeholder="Ex.: 2955"
             />
           </label>
@@ -299,26 +312,8 @@ export default function GameForm({
             }}
           />
         )}
-        <label>
-          Dezenas{" "}
-          <small>
-            Separe por espaços; um jogo por linha. {m.min}–
-            {mode === "supersete" ? 7 : m.max} números, de {m.first} a {m.range}
-            .
-            {mode === "supersete" || mode === "loteca"
-              ? " Mantenha a ordem das colunas/partidas."
-              : ""}
-          </small>
-          <textarea
-            required
-            rows={4}
-            value={rows}
-            onChange={(e) => setRows(e.target.value)}
-            placeholder={
-              mode === "megasena" ? "01 14 22 35 46 59" : "Digite as dezenas"
-            }
-          />
-        </label>
+        <NumberPicker key={pickerVersion} mode={mode} drafts={drafts}
+          onChange={setDrafts} single={!!existing} recognized={review && recognizedCount > 0} />
         <div className="form-grid">
           <label>
             Valor por jogo (R$)

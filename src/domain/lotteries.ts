@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isViradaContest } from "./megaVirada";
 
 export const modes = {
   megasena: {
@@ -10,6 +11,10 @@ export const modes = {
     base: 6,
     tiers: [6, 5, 4],
     color: "#18865f",
+  },
+  megadavirada: {
+    name: "Mega da Virada", min: 6, max: 20, range: 60, first: 1,
+    base: 6, tiers: [6, 5, 4], color: "#a67c19",
   },
   lotofacil: {
     name: "Lotofácil",
@@ -114,6 +119,8 @@ export const modes = {
 } as const;
 export type Mode = keyof typeof modes;
 export const modeKeys = Object.keys(modes) as [Mode, ...Mode[]];
+export const contestMode = (mode: Mode, contest: number): Mode =>
+  mode === "megasena" && isViradaContest(contest) ? "megadavirada" : mode;
 export const gameSchema = z
   .object({
     id: z.string().min(1),
@@ -150,7 +157,7 @@ export const gameSchema = z
         path: ["numbers"],
         message: "Confira a quantidade de dezenas, os limites e as repetições.",
       });
-  });
+  }).transform((g) => ({ ...g, mode: contestMode(g.mode, g.contest) }));
 export type Game = z.infer<typeof gameSchema>;
 export const drawSchema = z.object({
   mode: z.enum(modeKeys),
@@ -173,10 +180,11 @@ export const drawSchema = z.object({
   extra: z.string(),
   source: z.enum(["caixa", "guidi", "manual"]),
   updatedAt: z.string(),
-});
+}).transform((d) => ({ ...d, mode: contestMode(d.mode, d.contest) }));
 export type Draw = z.infer<typeof drawSchema>;
 export const drawCounts: Partial<Record<Mode, number>> = {
   megasena: 6,
+  megadavirada: 6,
   lotofacil: 15,
   quina: 5,
   lotomania: 20,
