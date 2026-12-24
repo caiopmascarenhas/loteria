@@ -55,9 +55,9 @@ export default function GameEditor({
         : [makeDraft(existing?.mode ?? receipt?.parsed.mode ?? "megasena", existing?.numbers)]
     ),
     [pickerVersion, setPickerVersion] = useState(0),
-    [cost, setCost] = useState(existing ? String(existing.cost) : ""),
+    [cost, setCost] = useState(existing ? String(existing.cost) : receipt?.parsed.unitCost ?? ""),
     [date, setDate] = useState(
-      existing?.date ?? new Date().toLocaleDateString("sv-SE"),
+      existing?.date ?? receipt?.parsed.purchaseDate ?? new Date().toLocaleDateString("sv-SE"),
     ),
     [note, setNote] = useState(existing?.note ?? ""),
     [extra, setExtra] = useState(existing?.extra ?? ""),
@@ -156,7 +156,7 @@ export default function GameEditor({
             <div className={"notice " + (recognizedCount ? "" : "warning")}>
               <Check size={20} />
               {recognizedCount
-                ? recognizedCount + " jogo(s) identificado(s). Confira as dezenas antes de salvar."
+                ? recognizedCount + " jogo(s) identificado(s)." + (receipt.parsed.expectedRows && receipt.parsed.expectedRows !== recognizedCount ? " A tabela contém " + receipt.parsed.expectedRows + " linhas; revise os jogos que faltam." : "") + " Confira as dezenas e o valor antes de salvar."
                 : "Não foi possível identificar as dezenas. Confira o texto e selecione-as manualmente."}
             </div>
             <details>
