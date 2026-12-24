@@ -53,6 +53,7 @@ export const vault = createSlice({
   reducers: {
     saveGame: adapter.upsertOne,
     deleteGame: adapter.removeOne,
+    deleteGames: adapter.removeMany,
     savePool: (s, a: PayloadAction<Pool>) => {
       poolAdapter.upsertOne(s.pools, a.payload);
     },
@@ -99,6 +100,7 @@ export const vault = createSlice({
 export const {
   saveGame,
   deleteGame,
+  deleteGames,
   saveDraw,
   importSnapshot,
   storageFailed,

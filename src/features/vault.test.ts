@@ -9,6 +9,7 @@ import { store } from "../app/store";
 import {
   saveGame,
   deleteGame,
+  deleteGames,
   savePool,
   deletePool,
   linkPoolGames,
@@ -75,6 +76,23 @@ describe("persistência de bolões", () => {
     const snap = snapshotSchema.parse(JSON.parse(data.get(STORAGE)!));
     expect(snap.pools).toEqual([p]);
     expect(snap.games[0]?.poolId).toBe(p.id);
+  });
+  it("limpeza em lote preserva bolões, participantes e jogos não selecionados", () => {
+    const extra = { ...game, id: "extra", poolId: p.id };
+    const keep = { ...game, id: "keep", poolId: p.id };
+    try {
+      store.dispatch(savePool(p));
+      store.dispatch(saveGame({ ...game, poolId: p.id }));
+      store.dispatch(saveGame(extra));
+      store.dispatch(saveGame(keep));
+      store.dispatch(deleteGames([game.id, extra.id]));
+      const snap = snapshotSchema.parse(JSON.parse(data.get(STORAGE)!));
+      expect(snap.games).toEqual([keep]);
+      expect(snap.pools).toEqual([p]);
+    } finally {
+      store.dispatch(deleteGame(extra.id));
+      store.dispatch(deleteGame(keep.id));
+    }
   });
   it("excluir bolão desvincula, mas não apaga comprovante", () => {
     store.dispatch(savePool(p));

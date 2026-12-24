@@ -12,6 +12,7 @@ import type { ReadyReceipt } from "../services/receiptBatch";
 import { useAppDispatch } from "../app/hooks";
 import { saveGame, poolSelectors } from "../features/vault";
 
+import { LoadingHint } from "./Skeleton/Skeleton";
 import ContestBrowser, { useLatestContest } from "./ContestBrowser";
 import { toDateInput, knownContestDate } from "../domain/contests";
 import { useGetDrawQuery } from "../services/lotteryApi";
@@ -241,13 +242,17 @@ export default function GameEditor({
           </button>
         </div>
         {latestQuery.isFetching && !latest && (
-          <small role="status">Consultando calendário da modalidade…</small>
+          <LoadingHint label="Consultando calendário da modalidade…" />
         )}
+        {specific.isFetching && !drawDate && <LoadingHint label="Consultando data do sorteio…" />}
+        {specific.isError && !drawDate && <small>Data indisponível. Informe a data se souber.</small>}
         {showContests && (
           <ContestBrowser
             key={mode}
             mode={mode}
             latest={latest}
+            loading={latestQuery.isFetching && !latest}
+            error={latestQuery.isError && !latest}
             selected={contestNumber}
             compact
             onSelect={(selection) => {

@@ -6,7 +6,6 @@ import {
   Check,
   Clock,
   ExternalLink,
-  LoaderCircle,
 } from "lucide-react";
 import { useAppSelector } from "../app/hooks";
 import { useGetDrawQuery } from "../services/lotteryApi";
@@ -19,6 +18,7 @@ import {
   toDateInput,
   type ContestSelection,
 } from "../domain/contests";
+import { ContestSkeleton, Skeleton } from "./Skeleton/Skeleton";
 import { Balls } from "./Shared";
 import { viradaEdition } from "../domain/megaVirada";
 
@@ -58,9 +58,11 @@ function ContestRow({
     { skip: !!existing && existing.source !== "manual" },
   );
   const draw = query.currentData ?? existing;
+  const loading = query.isFetching && !draw;
   return (
     <button
       type="button"
+      aria-busy={loading}
       className={
         "contest-row " + (selected === contest ? "contest-selected" : "")
       }
@@ -80,16 +82,17 @@ function ContestRow({
             : knownContestDate(mode, contest)
               ? formatDate(knownContestDate(mode, contest))
               : query.isFetching
-              ? "Consultando data…"
+              ? <Skeleton width={85} height={11} />
               : "Data indisponível"}
         </small>
       </span>
-      {!compact && draw && <Balls mode={mode} numbers={draw.numbers} />}
+      {!compact && (draw ? <Balls mode={mode} numbers={draw.numbers} /> : loading &&
+        <span className="balls">{Array.from({length: 6}, (_, i) => <Skeleton key={i} width={26} height={26} round />)}</span>)}
       <span className="contest-row-tail">
         {selected === contest ? (
           <Check size={17} />
-        ) : query.isFetching ? (
-          <LoaderCircle size={17} className="spin" />
+        ) : loading ? (
+          <Skeleton width={62} height={23} />
         ) : (
           <span className={"status " + (draw ? "won" : "pending")}>
             {draw ? "Realizado" : "Não consultado"}
@@ -106,12 +109,16 @@ export default function ContestBrowser({
   selected,
   onSelect,
   compact = false,
+  loading = false,
+  error = false,
 }: {
   mode: Mode;
   latest?: Draw;
   selected?: number;
   onSelect: (s: ContestSelection) => void;
   compact?: boolean;
+  loading?: boolean;
+  error?: boolean;
 }) {
   const [page, setPage] = useState(1);
   const next = upcomingForMode(mode, latest);
@@ -145,8 +152,10 @@ export default function ContestBrowser({
             {selected === next.contest && <Check size={17} />}
           </span>
         </button>
+      ) : loading ? (
+        <div role="status" aria-label="Carregando próximo concurso"><ContestSkeleton compact /></div>
       ) : (
-        <p className="muted">Próximo concurso ainda não informado pela API.</p>
+        <p className="muted">{error ? "Não foi possível consultar o calendário." : "Próximo concurso ainda não informado pela API."}</p>
       )}
       <small>
         Datas posteriores:{" "}
@@ -200,8 +209,12 @@ export default function ContestBrowser({
             </button>
           </div>
         </>
+      ) : loading ? (
+        <div className="contest-list" role="status" aria-label="Carregando concursos anteriores">
+          {Array.from({length: 5}, (_, i) => <ContestSkeleton key={i} compact={compact} />)}
+        </div>
       ) : (
-        <p className="muted">Aguardando os dados dos concursos.</p>
+        <p className="muted">{error ? "Não foi possível consultar concursos anteriores." : "Nenhum concurso anterior disponível."}</p>
       )}
     </section>
   );

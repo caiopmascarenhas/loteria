@@ -44,6 +44,8 @@ import { Balls, ModeTag, Modal, Pagination } from "./components/Shared";
 import GameForm from "./components/GameForm";
 import Results from "./components/Results";
 import Pools from "./components/Pools";
+import CleanupSettings from "./components/Cleanup/CleanupSettings";
+import { Skeleton, LoadingHint, ResultSkeleton } from "./components/Skeleton/Skeleton";
 type Page = "home" | "games" | "pools" | "results" | "prizes" | "settings";
 const nav = [
   { id: "home", label: "Visão geral", short: "Início", icon: LayoutDashboard },
@@ -181,7 +183,7 @@ export default function App() {
     <article className="game-card" key={g.id}>
       <div className="spread">
         <ModeTag mode={g.mode} />
-        <span className={"status " + a.status}>{statusLabels[a.status]}</span>
+        {sync && a.status === "pending" && !v.draws[key(g.mode, g.contest)] ? <Skeleton width={83} height={23}/> : <span className={"status " + a.status}>{statusLabels[a.status]}</span>}
       </div>
       <div className="spread game-heading">
         <div>
@@ -230,6 +232,7 @@ export default function App() {
       {g.extra && <small>{g.extra}</small>}
       {g.note && <p className="note">{g.note}</p>}
       <div className="game-footer">
+        {sync && a.status === "pending" && !v.draws[key(g.mode, g.contest)] ? <div className="skeleton-game-result"><Skeleton width="75%"/><Skeleton width="45%" height={10}/></div> : <>
         <span>
           {a.hits !== null ? a.hits + " acertos · " : ""}
           {a.detail}
@@ -252,6 +255,7 @@ export default function App() {
             Conferir manualmente
           </button>
         )}
+        </>}
       </div>
     </article>
   );
@@ -511,12 +515,13 @@ export default function App() {
                   </select>
                 )}
               </div>
+              {sync && <LoadingHint label="Consultando resultados dos seus jogos…"/>}
               <p className="muted">{filtered.length} registro(s)</p>
               {filtered.length ? (
                 <div className="game-grid">
                   {filtered.slice((p - 1) * 8, p * 8).map(renderGame)}
                 </div>
-              ) : (
+              ) : sync && page === "prizes" ? <ResultSkeleton/> : (
                 <div className="empty panel">
                   <Clock size={25} />
                   <h3>Nenhum registro encontrado</h3>
@@ -578,13 +583,13 @@ export default function App() {
                   />
                 </label>
               </section>
+              <CleanupSettings backup={backup} onDeleted={count=>setMessage(count + " jogo(s) excluído(s) do dispositivo.")}/>
               <section className="panel settings">
                 <h2>Privacidade</h2>
                 <p>
                   A leitura de imagens e PDFs acontece no dispositivo. Os
                   serviços de resultados recebem apenas a modalidade e o
-                  concurso solicitado. O reconhecimento carrega modelos de
-                  idioma externos, sem transferir os comprovantes.
+                  concurso solicitado. O reconhecimento utiliza modelos de idioma hospedados neste site, sem transferir os comprovantes.
                 </p>
                 <p>
                   Este aplicativo não realiza apostas nem substitui a

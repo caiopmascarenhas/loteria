@@ -4,7 +4,6 @@ import {
   Calendar,
   ExternalLink,
   Search,
-  LoaderCircle,
   Database,
 } from "lucide-react";
 import { useGetDrawQuery } from "../services/lotteryApi";
@@ -22,6 +21,7 @@ import {
 import { useAppDispatch, useAppSelector } from "../app/hooks";
 import { saveDraw } from "../features/vault";
 import { Balls, ModeTag, Modal } from "./Shared";
+import { ResultSkeleton, LoadingHint } from "./Skeleton/Skeleton";
 import ContestBrowser, { useLatestContest } from "./ContestBrowser";
 import { formatDate, knownContestDate } from "../domain/contests";
 export function ManualDraw({
@@ -258,11 +258,9 @@ export default function Results() {
         </button>
       </form>
       <section id="contest-detail" className="contest-detail">
-        {!future && query.isFetching && (
-          <div role="status" className="notice">
-            <LoaderCircle className="spin" /> Consultando resultado…
-          </div>
-        )}
+        {!future && query.isFetching && (current
+          ? <LoadingHint label="Atualizando resultado…" />
+          : <ResultSkeleton />)}
         {!future && query.isError && (
           <div className="notice warning">
             A consulta online não respondeu.{" "}
@@ -309,6 +307,8 @@ export default function Results() {
           key={mode}
           mode={mode}
           latest={latest}
+          loading={latestQuery.isFetching && !latest}
+          error={latestQuery.isError && !latest}
           selected={contest ?? latest?.contest}
           onSelect={selectContest}
         />

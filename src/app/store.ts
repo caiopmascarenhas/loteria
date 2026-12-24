@@ -8,6 +8,7 @@ import {
   vault,
   saveGame,
   deleteGame,
+  deleteGames,
   saveDraw,
   importSnapshot,
   storageFailed,
@@ -35,6 +36,7 @@ start({
   matcher: isAnyOf(
     saveGame,
     deleteGame,
+    deleteGames,
     savePool,
     deletePool,
     linkPoolGames,

@@ -1,0 +1,12 @@
+.skeleton { display:block; flex-shrink:0; width:var(--skeleton-width,100%); max-width:100%; min-height:var(--skeleton-height,14px); height:var(--skeleton-height,14px); border-radius:6px; background:linear-gradient(100deg,#e6ede4 25%,#f5f8f3 48%,#e6ede4 72%); background-size:220% 100%; animation:skeleton-shimmer 1.4s ease-in-out infinite; }
+.skeleton-round { border-radius:50%; }
+@keyframes skeleton-shimmer { from {background-position:100% 0} to {background-position:-100% 0} }
+.result-skeleton { min-height:240px; display:grid; gap:13px; grid-template-columns:minmax(0,1fr); }
+.skeleton-prizes { display:grid; gap:12px; padding-top:12px; border-top:1px solid var(--line); }
+.skeleton-contest { cursor:default; min-width:0; max-width:100%; }
+.skeleton-contest .contest-row-info { display:grid; gap:8px; }
+.skeleton-contest .balls { flex-wrap:wrap; }
+.loading-hint { display:grid; grid-template-columns:minmax(0,1fr); gap:6px; color:var(--muted); font-size:12px; margin:4px 0; }
+.skeleton-field { display:grid; gap:5px; min-width:0; }
+.skeleton-game-result { display:grid; gap:6px; flex:1; min-width:0; }
+@media (prefers-reduced-motion:reduce) { .skeleton { animation:none; background:#e6ede4; } }

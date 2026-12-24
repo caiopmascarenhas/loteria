@@ -25,6 +25,7 @@ import { key, money, type Game } from "../domain/lotteries";
 import { formatDate } from "../domain/contests";
 import { lotteryApi } from "../services/lotteryApi";
 import { Balls, ModeTag, Modal, Pagination } from "./Shared";
+import { LoadingHint, Skeleton } from "./Skeleton/Skeleton";
 import PoolForm from "./PoolForm";
 import PoolLinks from "./PoolLinks";
 
@@ -489,6 +490,7 @@ export default function Pools({ onRegister, onEditGame, onReviewGame }: Props) {
               <RefreshCw size={17} className={refreshing ? "spin" : ""} />
               {refreshing ? "Consultando resultados…" : "Conferir resultados"}
             </button>
+            {refreshing && <LoadingHint label="Consultando resultados do bolão…" />}
             {message && (
               <div role="status" className="notice">
                 {message}
@@ -512,9 +514,9 @@ export default function Pools({ onRegister, onEditGame, onReviewGame }: Props) {
                   <article className="game-card" key={g.id}>
                     <div className="spread">
                       <ModeTag mode={g.mode} />
-                      <span className={"status " + a.status}>
-                        {resultLabels[a.status]}
-                      </span>
+                      {refreshing && a.status === "pending" && !v.draws[key(g.mode, g.contest)]
+                        ? <Skeleton width={92} height={23} />
+                        : <span className={"status " + a.status}>{resultLabels[a.status]}</span>}
                     </div>
                     <div className="spread">
                       <div>
@@ -537,7 +539,7 @@ export default function Pools({ onRegister, onEditGame, onReviewGame }: Props) {
                     </div>
                     <Balls mode={g.mode} numbers={g.numbers} />
                     <div className="game-footer">
-                      <span>{a.detail}</span>
+                      {refreshing && a.status === "pending" && !v.draws[key(g.mode, g.contest)] ? <Skeleton width="55%" /> : <span>{a.detail}</span>}
                       {a.status === "won" && (
                         <b>
                           {a.prize === null
