@@ -1,0 +1,703 @@
+import { useState, useMemo } from "react";
+import {
+  LayoutDashboard,
+  Ticket,
+  ChartNoAxesCombined,
+  Trophy,
+  Settings,
+  Plus,
+  ShieldCheck,
+  ArrowUpRight,
+  ArrowDownToLine,
+  Upload,
+  Search,
+  Trash2,
+  Pencil,
+  RefreshCw,
+  CheckCircle2,
+  Clock,
+  Wallet,
+  TicketCheck,
+  Menu,
+} from "lucide-react";
+import { useAppDispatch, useAppSelector, useAppStore } from "./app/hooks";
+import {
+  gameSelectors,
+  deleteGame,
+  saveGame,
+  importSnapshot,
+  snapshotSchema,
+} from "./features/vault";
+import {
+  assess,
+  key,
+  modes,
+  modeKeys,
+  money,
+  type Game,
+  type Mode,
+} from "./domain/lotteries";
+import { lotteryApi } from "./services/lotteryApi";
+import { Balls, ModeTag, Modal, Pagination } from "./components/Shared";
+import GameForm from "./components/GameForm";
+import Results from "./components/Results";
+type Page = "home" | "games" | "results" | "prizes" | "settings";
+const nav = [
+  { id: "home", label: "Visão geral", icon: LayoutDashboard },
+  { id: "games", label: "Meus jogos", icon: Ticket },
+  { id: "results", label: "Resultados", icon: ChartNoAxesCombined },
+  { id: "prizes", label: "Premiações", icon: Trophy },
+  { id: "settings", label: "Configurações", icon: Settings },
+] as const;
+const statusLabels = {
+  won: "Premiado",
+  lost: "Não premiado",
+  pending: "Aguardando",
+  review: "Conferir manualmente",
+};
+export default function App() {
+  const dispatch = useAppDispatch(),
+    store = useAppStore();
+  const v = useAppSelector((s) => s.vault);
+  const games = useMemo(() => gameSelectors.selectAll(v), [v]);
+  const records = useMemo(
+    () =>
+      games.map((g) => ({ g, a: assess(g, v.draws[key(g.mode, g.contest)]) })),
+    [games, v.draws],
+  );
+  const [page, setPage] = useState<Page>("home"),
+    [form, setForm] = useState<Game | true | null>(null),
+    [filter, setFilter] = useState("all"),
+    [modeFilter, setModeFilter] = useState("all"),
+    [search, setSearch] = useState(""),
+    [listPage, setListPage] = useState(1),
+    [deleteId, setDeleteId] = useState<string | null>(null),
+    [manualGame, setManualGame] = useState<Game | null>(null),
+    [manualStatus, setManualStatus] = useState<"won" | "lost">("won"),
+    [manualPrize, setManualPrize] = useState(""),
+    [sync, setSync] = useState(false),
+    [message, setMessage] = useState(""),
+    [menu, setMenu] = useState(false);
+  const won = records.filter((r) => r.a.status === "won"),
+    pending = records.filter(
+      (r) => r.a.status === "pending" || r.a.status === "review",
+    ),
+    spent = games.reduce((s, g) => s + g.cost, 0),
+    earned = won.reduce((s, r) => s + (r.a.prize ?? 0), 0);
+  const go = (p: Page) => {
+    setPage(p);
+    setListPage(1);
+    setFilter("all");
+    setModeFilter("all");
+    setSearch("");
+    setMenu(false);
+  };
+  async function syncAll() {
+    setSync(true);
+    setMessage("");
+    let count = 0,
+      errors = 0;
+    const seen = new Set<string>();
+    for (const { g } of records) {
+      const k = key(g.mode, g.contest);
+      if (seen.has(k)) continue;
+      seen.add(k);
+      const req = dispatch(
+        lotteryApi.endpoints.getDraw.initiate(
+          { mode: g.mode, contest: g.contest },
+          { subscribe: false, forceRefetch: true },
+        ),
+      );
+      try {
+        await req.unwrap();
+        count++;
+      } catch {
+        errors++;
+      } finally {
+        req.unsubscribe();
+      }
+    }
+    setSync(false);
+    setMessage(
+      count +
+        " concurso(s) atualizado(s). " +
+        (errors ? errors + " não puderam ser consultados." : ""),
+    );
+  }
+  function backup() {
+    const state = store.getState().vault;
+    const blob = new Blob(
+      [
+        JSON.stringify(
+          {
+            version: 1,
+            games: gameSelectors.selectAll(state),
+            draws: Object.values(state.draws),
+          },
+          null,
+          2,
+        ),
+      ],
+      { type: "application/json" },
+    );
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "loteria-backup.json";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  async function restore(file?: File) {
+    if (!file) return;
+    try {
+      if (file.size > 20 * 1024 * 1024) throw Error();
+      const snap = snapshotSchema.parse(JSON.parse(await file.text()));
+      dispatch(importSnapshot(snap));
+      setMessage(
+        "Backup importado. Os jogos foram mesclados por identificador.",
+      );
+    } catch {
+      setMessage("Backup inválido ou incompatível.");
+    }
+  }
+  const filtered = records.filter(
+    ({ g, a }) =>
+      (page !== "prizes" || a.status === "won") &&
+      (filter === "all" || a.status === filter) &&
+      (modeFilter === "all" || g.mode === modeFilter) &&
+      (!search ||
+        [modes[g.mode].name, String(g.contest), g.note, g.numbers.join(" ")]
+          .join(" ")
+          .toLowerCase()
+          .includes(search.toLowerCase())),
+  );
+  const p = Math.min(listPage, Math.max(1, Math.ceil(filtered.length / 8)));
+  const renderGame = ({ g, a }: (typeof records)[number]) => (
+    <article className="game-card" key={g.id}>
+      <div className="spread">
+        <ModeTag mode={g.mode} />
+        <span className={"status " + a.status}>{statusLabels[a.status]}</span>
+      </div>
+      <div className="spread game-heading">
+        <div>
+          <h3>Concurso {g.contest}</h3>
+          <small>
+            {g.date.split("-").reverse().join("/")} · {money(g.cost)}
+          </small>
+        </div>
+        <div className="actions">
+          <button
+            className="icon-btn"
+            title="Editar"
+            aria-label="Editar jogo"
+            onClick={() => setForm(g)}
+          >
+            <Pencil size={17} />
+          </button>
+          <button
+            className="icon-btn"
+            title="Excluir"
+            aria-label="Excluir jogo"
+            onClick={() => setDeleteId(g.id)}
+          >
+            <Trash2 size={17} />
+          </button>
+        </div>
+      </div>
+      <Balls
+        mode={g.mode}
+        numbers={g.numbers}
+        hits={
+          g.mode === "supersete" || g.mode === "loteca"
+            ? []
+            : v.draws[key(g.mode, g.contest)]?.numbers
+        }
+      />
+      {g.extra && <small>{g.extra}</small>}
+      {g.note && <p className="note">{g.note}</p>}
+      <div className="game-footer">
+        <span>
+          {a.hits !== null ? a.hits + " acertos · " : ""}
+          {a.detail}
+        </span>
+        {a.status === "won" && (
+          <b>{a.prize === null ? "Rateio a confirmar" : money(a.prize)}</b>
+        )}
+        {(a.status === "review" ||
+          a.status === "pending" ||
+          a.prize === null ||
+          !!g.manual) && (
+          <button
+            className="text-btn"
+            onClick={() => {
+              setManualGame(g);
+              setManualStatus("won");
+              setManualPrize("");
+            }}
+          >
+            Conferir manualmente
+          </button>
+        )}
+      </div>
+    </article>
+  );
+  const stats = [
+    {
+      label: "Jogos registrados",
+      value: String(games.length),
+      icon: Ticket,
+      small: pending.length + " a conferir",
+    },
+    {
+      label: "Valor registrado",
+      value: money(spent),
+      icon: Wallet,
+      small: "Total de comprovantes",
+    },
+    {
+      label: "Jogos premiados",
+      value: String(won.length),
+      icon: TicketCheck,
+      small: "Resultados conferidos",
+    },
+    {
+      label: "Prêmios conhecidos",
+      value: money(earned),
+      icon: Trophy,
+      small:
+        won.filter((r) => r.a.prize === null).length + " com valor a confirmar",
+    },
+  ];
+  return (
+    <div className="app">
+      <aside className={"sidebar " + (menu ? "open" : "")}>
+        <a
+          className="brand"
+          onClick={() => go("home")}
+          role="button"
+          tabIndex={0}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") go("home");
+          }}
+        >
+          <span className="logo">
+            <TicketCheck size={25} />
+          </span>
+          <span>
+            Loteria<span className="brand-sub">MEUS COMPROVANTES</span>
+          </span>
+        </a>
+        <nav>
+          {nav.map((n) => (
+            <button
+              key={n.id}
+              className={page === n.id ? "selected" : ""}
+              onClick={() => go(n.id)}
+            >
+              <n.icon size={19} />
+              {n.label}
+            </button>
+          ))}
+        </nav>
+        <div className="private">
+          <ShieldCheck size={20} />
+          <div>
+            <b>Seus dados, só seus</b>
+            <small>Armazenamento no dispositivo</small>
+          </div>
+        </div>
+      </aside>
+      <main>
+        <header className="topbar">
+          <button
+            className="icon-btn mobile-menu"
+            aria-label="Menu"
+            onClick={() => setMenu(!menu)}
+          >
+            <Menu />
+          </button>
+          <div className="crumb">
+            Meu painel <span>/</span> {nav.find((n) => n.id === page)?.label}
+          </div>
+          <button className="primary" onClick={() => setForm(true)}>
+            <Plus size={20} /> <span>Novo jogo</span>
+          </button>
+        </header>
+        <div className="content">
+          {v.storageError && (
+            <div className="notice warning">
+              Armazenamento indisponível ou cheio. Exporte um backup antes de
+              sair.
+            </div>
+          )}
+          {message && (
+            <div className="notice" role="status">
+              {message}
+              <button className="text-btn" onClick={() => setMessage("")}>
+                Fechar
+              </button>
+            </div>
+          )}
+          {page === "home" && (
+            <>
+              <section className="hero">
+                <div>
+                  <div className="hero-kicker">
+                    <span /> MEUS JOGOS
+                  </div>
+                  <h1>
+                    Seus jogos,
+                    <br />
+                    tudo em um só lugar.
+                  </h1>
+                  <p>
+                    Registre seus comprovantes, consulte resultados e organize
+                    seu histórico de premiações.
+                  </p>
+                  <div className="hero-buttons">
+                    <button className="lime" onClick={() => setForm(true)}>
+                      <Plus size={20} /> Registrar comprovante
+                    </button>
+                    <button
+                      className="ghost-light"
+                      onClick={() => go("results")}
+                    >
+                      Ver resultados <ArrowUpRight size={17} />
+                    </button>
+                  </div>
+                </div>
+                <div className="hero-art" aria-hidden="true">
+                  <div className="ticket-art">
+                    <TicketCheck size={52} />
+                    <div className="ticket-lines">
+                      <i />
+                      <i />
+                      <i />
+                    </div>
+                    <div className="ticket-dots">
+                      <i />
+                      <i />
+                      <i />
+                    </div>
+                  </div>
+                  <div className="art-orbit" />
+                </div>
+              </section>
+              <div className="stats">
+                {stats.map((s) => (
+                  <article className="stat" key={s.label}>
+                    <div className="spread">
+                      <span>{s.label}</span>
+                      <span className="stat-icon">
+                        <s.icon size={19} />
+                      </span>
+                    </div>
+                    <strong>{s.value}</strong>
+                    <small>{s.small}</small>
+                  </article>
+                ))}
+              </div>
+              <section className="section">
+                <div className="spread">
+                  <div>
+                    <h2>Jogos recentes</h2>
+                    <p>Seus últimos registros</p>
+                  </div>
+                  <button className="text-btn" onClick={() => go("games")}>
+                    Ver todos <ArrowUpRight size={16} />
+                  </button>
+                </div>
+                {games.length ? (
+                  <div className="game-grid">
+                    {records.slice(0, 4).map(renderGame)}
+                  </div>
+                ) : (
+                  <div className="empty panel">
+                    <div className="empty-icon">
+                      <Ticket size={30} />
+                    </div>
+                    <h3>Nenhum jogo registrado</h3>
+                    <p>
+                      Adicione um comprovante que você já possui para começar
+                      seu histórico.
+                    </p>
+                    <button className="secondary" onClick={() => setForm(true)}>
+                      <Plus size={18} /> Adicionar jogo
+                    </button>
+                  </div>
+                )}
+              </section>
+            </>
+          )}
+          {(page === "games" || page === "prizes") && (
+            <>
+              <div className="page-head">
+                <div>
+                  <h1>{page === "games" ? "Meus jogos" : "Premiações"}</h1>
+                  <p>
+                    {page === "games"
+                      ? "Organize e confira seus comprovantes."
+                      : "Acompanhe os valores e resultados registrados."}
+                  </p>
+                </div>
+                <button
+                  className="secondary"
+                  disabled={sync || !games.length}
+                  onClick={syncAll}
+                >
+                  <RefreshCw size={18} className={sync ? "spin" : ""} />
+                  {sync ? "Consultando…" : "Conferir resultados"}
+                </button>
+              </div>
+              {page === "prizes" && (
+                <div className="total-banner">
+                  <Trophy size={26} />
+                  <div>
+                    <small>Prêmios conhecidos</small>
+                    <strong>{money(earned)}</strong>
+                    <small>
+                      {won.length} jogos premiados · valores pendentes não
+                      incluídos
+                    </small>
+                  </div>
+                </div>
+              )}
+              <div className="filters panel">
+                <label>
+                  <Search size={18} />
+                  <input
+                    placeholder="Buscar concurso ou dezenas"
+                    value={search}
+                    onChange={(e) => {
+                      setSearch(e.target.value);
+                      setListPage(1);
+                    }}
+                  />
+                </label>
+                <select
+                  aria-label="Modalidade"
+                  value={modeFilter}
+                  onChange={(e) => {
+                    setModeFilter(e.target.value);
+                    setListPage(1);
+                  }}
+                >
+                  <option value="all">Todas modalidades</option>
+                  {modeKeys.map((k) => (
+                    <option key={k} value={k}>
+                      {modes[k].name}
+                    </option>
+                  ))}
+                </select>
+                {page === "games" && (
+                  <select
+                    aria-label="Status"
+                    value={filter}
+                    onChange={(e) => {
+                      setFilter(e.target.value);
+                      setListPage(1);
+                    }}
+                  >
+                    <option value="all">Todos os status</option>
+                    {Object.entries(statusLabels).map(([k, l]) => (
+                      <option key={k} value={k}>
+                        {l}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </div>
+              <p className="muted">{filtered.length} registro(s)</p>
+              {filtered.length ? (
+                <div className="game-grid">
+                  {filtered.slice((p - 1) * 8, p * 8).map(renderGame)}
+                </div>
+              ) : (
+                <div className="empty panel">
+                  <Clock size={25} />
+                  <h3>Nenhum registro encontrado</h3>
+                  <p>
+                    Os resultados e os filtros aparecerão conforme você
+                    registrar seus comprovantes.
+                  </p>
+                </div>
+              )}
+              <Pagination
+                page={p}
+                total={filtered.length}
+                size={8}
+                onChange={setListPage}
+              />
+            </>
+          )}
+          {page === "results" && <Results />}
+          {page === "settings" && (
+            <>
+              <div className="page-head">
+                <div>
+                  <h1>Configurações</h1>
+                  <p>Controle seus dados e sua privacidade.</p>
+                </div>
+              </div>
+              <section className="panel settings">
+                <h2>Backup dos dados</h2>
+                <p>
+                  Os registros são armazenados no navegador. Exporte
+                  regularmente para evitar perdas ao limpar os dados do
+                  dispositivo. O backup não contém os arquivos originais.
+                </p>
+                <button className="secondary" onClick={backup}>
+                  <ArrowDownToLine size={19} /> Exportar backup
+                </button>
+                <label className="secondary file-btn">
+                  <Upload size={19} /> Importar backup
+                  <input
+                    type="file"
+                    accept="application/json,.json"
+                    onChange={(e) => void restore(e.target.files?.[0])}
+                  />
+                </label>
+              </section>
+              <section className="panel settings">
+                <h2>Privacidade</h2>
+                <p>
+                  A leitura de imagens e PDFs acontece no dispositivo. Os
+                  serviços de resultados recebem apenas a modalidade e o
+                  concurso solicitado. O reconhecimento carrega modelos de
+                  idioma externos, sem transferir os comprovantes.
+                </p>
+                <p>
+                  Este aplicativo não realiza apostas nem substitui a
+                  conferência oficial dos bilhetes.
+                </p>
+              </section>
+            </>
+          )}
+          <footer>
+            Conferência pessoal · confirme premiações no{" "}
+            <a
+              href="https://loterias.caixa.gov.br"
+              target="_blank"
+              rel="noreferrer"
+            >
+              Portal das Loterias Caixa
+            </a>
+            .
+          </footer>
+        </div>
+      </main>
+      <nav className="bottom-nav">
+        {nav.slice(0, 4).map((n) => (
+          <button
+            key={n.id}
+            className={page === n.id ? "selected" : ""}
+            onClick={() => go(n.id)}
+          >
+            <n.icon size={22} />
+            <small>
+              {n.id === "home"
+                ? "Início"
+                : n.id === "games"
+                  ? "Jogos"
+                  : n.id === "prizes"
+                    ? "Prêmios"
+                    : n.label}
+            </small>
+          </button>
+        ))}
+        <button
+          className={page === "settings" ? "selected" : ""}
+          onClick={() => go("settings")}
+        >
+          <Settings size={22} />
+          <small>Ajustes</small>
+        </button>
+      </nav>
+      {form && (
+        <GameForm
+          existing={form === true ? undefined : form}
+          close={() => setForm(null)}
+        />
+      )}
+      {deleteId && (
+        <Modal title="Excluir registro?" close={() => setDeleteId(null)}>
+          <p>
+            Este jogo será removido deste dispositivo. O comprovante original
+            não será afetado.
+          </p>
+          <div className="modal-actions">
+            <button className="secondary" onClick={() => setDeleteId(null)}>
+              Cancelar
+            </button>
+            <button
+              className="danger"
+              onClick={() => {
+                dispatch(deleteGame(deleteId));
+                setDeleteId(null);
+              }}
+            >
+              Excluir
+            </button>
+          </div>
+        </Modal>
+      )}
+      {manualGame && (
+        <Modal title="Conferência manual" close={() => setManualGame(null)}>
+          <form
+            className="form"
+            onSubmit={(e) => {
+              e.preventDefault();
+              dispatch(
+                saveGame({
+                  ...manualGame,
+                  manual: {
+                    status: manualStatus,
+                    prize:
+                      manualStatus === "lost"
+                        ? 0
+                        : manualPrize === ""
+                          ? null
+                          : Number(manualPrize),
+                  },
+                }),
+              );
+              setManualGame(null);
+            }}
+          >
+            <p>
+              Confira o bilhete e os rateios oficiais antes de registrar o
+              resultado.
+            </p>
+            <label>
+              Status
+              <select
+                value={manualStatus}
+                onChange={(e) =>
+                  setManualStatus(e.target.value as "won" | "lost")
+                }
+              >
+                <option value="won">Premiado</option>
+                <option value="lost">Não premiado</option>
+              </select>
+            </label>
+            {manualStatus === "won" && (
+              <label>
+                Valor confirmado (opcional)
+                <input
+                  type="number"
+                  min="0"
+                  step=".01"
+                  value={manualPrize}
+                  onChange={(e) => setManualPrize(e.target.value)}
+                />
+              </label>
+            )}
+            <button className="primary">
+              <CheckCircle2 size={18} /> Confirmar registro
+            </button>
+          </form>
+        </Modal>
+      )}
+    </div>
+  );
+}

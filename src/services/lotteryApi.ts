@@ -1,0 +1,95 @@
+import { createApi, fakeBaseQuery } from "@reduxjs/toolkit/query/react";
+import { z } from "zod";
+import {
+  type Mode,
+  drawSchema,
+  isValidDraw,
+  type Draw,
+} from "../domain/lotteries";
+const rawSchema = z.object({
+  numero: z.number().int().positive(),
+  dataApuracao: z.string(),
+  listaDezenas: z.array(z.coerce.number()).min(1),
+  listaDezenasSegundoSorteio: z.array(z.coerce.number()).nullish(),
+  listaRateioPremio: z
+    .array(
+      z.object({
+        descricaoFaixa: z.string(),
+        valorPremio: z.number(),
+        numeroDeGanhadores: z.number(),
+      }),
+    )
+    .nullish(),
+  dataProximoConcurso: z.string().nullish(),
+  valorEstimadoProximoConcurso: z.number().nullish(),
+  acumulado: z.boolean().nullish(),
+  nomeTimeCoracaoMesSorte: z.string().nullish(),
+});
+export const lotteryApi = createApi({
+  reducerPath: "lotteryApi",
+  baseQuery: fakeBaseQuery<{ message: string }>(),
+  keepUnusedDataFor: 300,
+  refetchOnReconnect: true,
+  endpoints: (b) => ({
+    getDraw: b.query<Draw, { mode: Mode; contest?: number }>({
+      async queryFn({ mode, contest }, api) {
+        const suffix = contest ? String(contest) : "";
+        const urls = [
+          [
+            "caixa",
+            "https://servicebus2.caixa.gov.br/portaldeloterias/api/" +
+              mode +
+              (suffix ? "/" + suffix : ""),
+          ],
+          [
+            "guidi",
+            "https://api.guidi.dev.br/loteria/" +
+              mode +
+              "/" +
+              (suffix || "ultimo"),
+          ],
+        ] as const;
+        for (const [source, url] of urls) {
+          try {
+            const response = await fetch(url, {
+              headers: { Accept: "application/json" },
+              signal: AbortSignal.any([api.signal, AbortSignal.timeout(9000)]),
+            });
+            if (!response.ok) continue;
+            const d = rawSchema.parse(await response.json());
+            if (contest && d.numero !== contest) continue;
+            const result = drawSchema.parse({
+              mode,
+              contest: d.numero,
+              date: d.dataApuracao,
+              numbers: d.listaDezenas,
+              second: d.listaDezenasSegundoSorteio ?? [],
+              prizes: (d.listaRateioPremio ?? []).map((p) => ({
+                description: p.descricaoFaixa,
+                amount: p.valorPremio,
+                winners: p.numeroDeGanhadores,
+              })),
+              nextDate: d.dataProximoConcurso ?? "",
+              nextPrize: d.valorEstimadoProximoConcurso ?? 0,
+              accumulated: d.acumulado ?? false,
+              extra: d.nomeTimeCoracaoMesSorte ?? "",
+              source,
+              updatedAt: new Date().toISOString(),
+            });
+            if (!isValidDraw(result)) continue;
+            return { data: result };
+          } catch {
+            if (api.signal.aborted) break;
+          }
+        }
+        return {
+          error: {
+            message:
+              "Não foi possível consultar a fonte de resultados. Tente novamente ou registre o resultado manualmente.",
+          },
+        };
+      },
+    }),
+  }),
+});
+export const { useGetDrawQuery } = lotteryApi;
