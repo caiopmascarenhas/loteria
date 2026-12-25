@@ -1,3 +1,4 @@
+import { Select, DateField } from "./Pickers";
 import { useState, type FormEvent } from "react";
 import { Plus, Check } from "lucide-react";
 import {
@@ -168,7 +169,7 @@ export default function GameEditor({
         )}
         <label>
           Modalidade
-          <select
+          <Select
             value={mode}
             onChange={(e) => {
               const nextMode = e.target.value as Mode;
@@ -190,7 +191,7 @@ export default function GameEditor({
                 {modes[k].name}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
         <div className="form-grid">
           <label>
@@ -216,7 +217,7 @@ export default function GameEditor({
           </label>
           <label>
             Data da compra
-            <input
+            <DateField
               required
               type="date"
               value={date}
@@ -227,7 +228,7 @@ export default function GameEditor({
         <div className="form-grid contest-date-fields">
           <label>
             Data do sorteio
-            <input
+            <DateField
               type="date"
               value={drawDate}
               onChange={(e) => setEnteredDrawDate(e.target.value)}
@@ -292,14 +293,14 @@ export default function GameEditor({
         {pools.length > 0 && (
           <label>
             Bolão (opcional)
-            <select value={poolId} onChange={(e) => setPoolId(e.target.value)}>
+            <Select value={poolId} onChange={(e) => setPoolId(e.target.value)}>
               <option value="">Jogo individual</option>
               {pools.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.name}
                 </option>
               ))}
-            </select>
+            </Select>
             <small>
               Vincule apenas jogos do mesmo comprovante coletivo. Informe o
               valor integral do jogo.
