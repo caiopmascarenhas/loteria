@@ -18,7 +18,7 @@ describe("importação", () => {
 
 it("identifica Mega da Virada e vários jogos rotulados", () => {
   expect(parseReceipt("Mega da Virada\nConcurso 3100\nJogo 1: 01 02 03 04 05 06\nAposta B: 07 08 09 10 11 12", "megasena")).toEqual({
-    mode: "megadavirada", contest: "3100", rows: ["1 2 3 4 5 6","7 8 9 10 11 12"],
+    mode: "megasena", contest: "3100", rows: ["1 2 3 4 5 6","7 8 9 10 11 12"],
   });
 });
 it("sinaliza arquivos com concursos diferentes", () => {
@@ -28,7 +28,7 @@ it("sinaliza arquivos com concursos diferentes", () => {
 it("lê a tabela da Caixa com concurso ao lado de cada jogo e sugere data e valor", () => {
   const text = "Data da Compra: 24/12/2026\nMega-Sena | Concurso\nLinhas da tabela: 2\n01 02 03 04 05 06 3100\n07 08 09 10 11 12 3100\nTotal da Compra: R$ 12,00";
   expect(parseReceipt(text,"quina")).toEqual({
-    mode:"megadavirada",contest:"3100",rows:["1 2 3 4 5 6","7 8 9 10 11 12"],
+    mode:"megasena",contest:"3100",rows:["1 2 3 4 5 6","7 8 9 10 11 12"],
     expectedRows:2,purchaseDate:"2026-12-24",unitCost:"6",
   });
 });
