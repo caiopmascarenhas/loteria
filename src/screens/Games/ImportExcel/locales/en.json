@@ -1,0 +1,13 @@
+{
+  "title": "Import Excel spreadsheets",
+  "hint": "Use the template. Each row represents a game, with lottery, draw, numbers, amount and purchase date.",
+  "template": "Download template",
+  "select": "Select spreadsheets",
+  "limit": "Select up to 20 files at a time.",
+  "pool": "Pool for selected games",
+  "individual": "Individual games",
+  "error": "Could not complete the operation.",
+  "summary": "{{selected}} selected · {{invalid}} invalid",
+  "contest": "Draw {{number}}",
+  "save": "Save {{count}} game(s)"
+}
