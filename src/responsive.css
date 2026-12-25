@@ -128,3 +128,20 @@ input[type="date"]::-webkit-date-and-time-value {
 }
 .modal-body .form button { min-inline-size: 0; white-space: normal; overflow-wrap: anywhere; }
 .modal-body .ocr-text { max-width: 100%; overflow-wrap: anywhere; white-space: pre-wrap; }
+
+.page-actions{display:flex;flex-wrap:wrap;gap:12px;min-width:0;max-width:100%}
+.page-actions button{min-height:44px;flex:1 1 auto}
+.preferences label{flex:1 1 220px;min-width:0}
+.filters>.picker-trigger{flex:1 1 150px;width:auto}
+@media(max-width:767px){.page-actions{width:100%;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr))}.page-actions button{width:100%}.bottom-nav button small{white-space:normal;overflow-wrap:anywhere}.preferences label{flex-basis:100%}}
+:root[data-theme=dark]{color-scheme:dark;color:#e1ebe5;background:#101a16;--surface:#1b2923;--line:#35483d;--muted:#a5b8ac;--green:#205443;--accent:#c8f794}
+[data-theme=dark] :is(.sidebar,.topbar,.bottom-nav,.panel,.stat,.game-card,.draw-card,.modal-panel,.secondary,input,textarea,.picker-trigger){background:var(--surface);color:#e1ebe5;border-color:var(--line)}
+[data-theme=dark] :is(label,.crumb strong,.sidebar nav button,.empty h3,.stat .spread>span:first-child,.icon-btn,.text-btn,.game-footer b){color:#b8d9c3}
+[data-theme=dark] :is(.private,.stat-icon,.ball,.upload,.ocr-text,.upcoming-row,.scheduled-card,.contest-row,.picker-options button,.picker-months button,.picker-days button){background:#23382d;color:#d2e8d9;border-color:#405b49}
+[data-theme=dark] :is(.sidebar nav button.selected,.bottom-nav button.selected,.picker-options button[aria-pressed=true],.picker-months button[aria-pressed=true],.picker-days button[aria-pressed=true]){background:#35533e;color:#d5f5c4}
+[data-theme=dark] :is(.secondary:hover,.icon-btn:hover,.sidebar nav button:hover){background:#30483a}
+[data-theme=dark] .notice{background:#263d30;color:#c6e5cd}
+[data-theme=dark] .notice.warning,[data-theme=dark] .status.pending,[data-theme=dark] .status.review{background:#44391e;color:#f4d991}
+[data-theme=dark] .status.won{background:#244a32;color:#b8efc3}
+[data-theme=dark] .error{background:#492a2a;color:#ffb8b8!important}
+[data-theme=dark] .ball.hit{background:#28794e;color:white}
