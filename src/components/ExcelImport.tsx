@@ -1,3 +1,4 @@
+import "./reportResponsive.css";
 import { useState } from "react";
 import { useAppDispatch, useAppSelector } from "../app/hooks";
 import { poolSelectors, saveGame } from "../features/vault";
@@ -21,7 +22,7 @@ export default function ExcelImport({ close, initialPoolId }: { close: () => voi
     finally { setBusy(false); }
   }
   return <Modal title="Importar planilhas Excel" close={() => { if (!busy) close(); }}>
-    <div className="form">
+    <div className="form report-form">
       <p>Use a planilha modelo. Cada linha representa um jogo, com modalidade, concurso, dezenas, valor e data da compra.</p>
       <button type="button" className="secondary wide" disabled={busy} onClick={() => void run(downloadTemplate)}>Baixar planilha modelo</button>
       <label className="secondary file-btn">Selecionar planilhas
