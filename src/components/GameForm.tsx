@@ -1,3 +1,5 @@
+import {useTranslation} from "react-i18next";
+import "../screens/Games/ImportReceipt/ImportReceipt.i18n";
 import { useEffect, useRef, useState } from "react";
 import { Camera, FileText, ScanLine, CheckCircle, AlertCircle, Clock, Check } from "lucide-react";
 import { modes, type Game, type Mode } from "../domain/lotteries";
@@ -18,6 +20,7 @@ export default function GameForm({ existing, initialPoolId, close }: {
   initialPoolId?: string;
   close: () => void;
 }) {
+  const {t}=useTranslation("screens.games.importReceipt");
   const [excel, setExcel] = useState(false);
   const [items, setItems] = useState<ReceiptReview[]>([]);
   const [completed, setCompleted] = useState<Record<string, ReviewStatus>>({});
@@ -37,18 +40,18 @@ export default function GameForm({ existing, initialPoolId, close }: {
   async function importFiles(files: File[]) {
     if (!files.length || processing.current) return;
     if (files.length > MAX_RECEIPTS_PER_SELECTION) {
-      setError("Selecione até " + MAX_RECEIPTS_PER_SELECTION + " arquivos por vez. Você pode adicionar outro lote depois.");
+      setError(t("limit",{count:MAX_RECEIPTS_PER_SELECTION}));
       return;
     }
     const controller = new AbortController();
     processing.current = controller;
     setError("");
-    setProgress("Preparando " + files.length + " arquivo(s)…");
+    setProgress(t("preparing",{count:files.length}));
     try {
       const reviewed = await readReceiptBatch(files, active?.parsed.mode ?? preferredMode.current, setProgress, undefined, controller.signal);
       if (!controller.signal.aborted) setItems(current => [...current, ...reviewed]);
     } catch (err) {
-      if (!controller.signal.aborted) setError(err instanceof Error ? err.message : "Não foi possível importar os arquivos.");
+      if (!controller.signal.aborted) setError(err instanceof Error ? err.message : t("error"));
     } finally {
       processing.current = null;
       if (!controller.signal.aborted) setProgress("");
@@ -69,35 +72,35 @@ export default function GameForm({ existing, initialPoolId, close }: {
 
   if (excel) return <ExcelImport initialPoolId={initialPoolId} close={close} />;
   return (
-    <Modal title={existing ? "Editar jogo" : "Registrar jogos"} close={requestClose}>
+    <Modal title={existing ? t("edit") : t("register")} close={requestClose}>
       {!existing && (
         <>
           <div className="import-options batch-import-options">
             <label className="upload">
               <Camera />
-              <b>Importar prints</b>
-              <small>Uma ou várias fotos</small>
+              <b>{t("prints")}</b>
+              <small>{t("photos")}</small>
               <input disabled={busy} type="file" multiple accept="image/*"
                 onChange={e => { const files = Array.from(e.target.files ?? []); e.target.value = ""; void importFiles(files); }} />
             </label>
             <label className="upload">
               <FileText />
-              <b>Importar arquivos</b>
-              <small>PDFs e imagens</small>
+              <b>{t("files")}</b>
+              <small>{t("pdf")}</small>
               <input disabled={busy} type="file" multiple accept="image/*,application/pdf,.pdf"
                 onChange={e => { const files = Array.from(e.target.files ?? []); e.target.value = ""; void importFiles(files); }} />
             </label>
           </div>
-          <button type="button" className="secondary wide" disabled={busy || pending > 0} onClick={() => setExcel(true)}>Importar Excel</button>
+          <button type="button" className="secondary wide" disabled={busy || pending > 0} onClick={() => setExcel(true)}>{t("excel")}</button>
           {progress && <div className="notice receipt-progress" role="status"><ScanLine size={20} /><span>{progress}</span></div>}
           {error && <p role="alert" className="error">{error}</p>}
           {items.length > 0 && (
-            <section className="receipt-queue" aria-label="Arquivos importados">
+            <section className="receipt-queue" aria-label={t("imported")}>
               <div className="spread">
-                <h3>Comprovantes importados</h3>
-                <span className="status">{items.length} arquivo(s)</span>
+                <h3>{t("receipts")}</h3>
+                <span className="status">{t("fileCount",{count:items.length})}</span>
               </div>
-              <p className="muted">{saved} salvo(s) · {pending} para revisar · {failed} com falha{skipped > 0 ? " · " + skipped + " ignorado(s)" : ""}</p>
+              <p className="muted">{t("summary",{saved,pending,failed})}{skipped > 0 ? " · " + t("skippedCount",{count:skipped}) : ""}</p>
               <div className="receipt-queue-list">
                 {items.map(item => (
                   <article className={"receipt-queue-item " + (active?.id === item.id ? "receipt-current" : "")} key={item.id}>
@@ -105,15 +108,15 @@ export default function GameForm({ existing, initialPoolId, close }: {
                     <div>
                       <b>{item.name}</b>
                       {item.status === "error" ? <small className="error">{item.message}</small> :
-                        <small>{modes[item.parsed.mode].name} · {item.parsed.contest ? "Concurso " + item.parsed.contest : "Concurso a confirmar"} · {item.parsed.rows.length} jogo(s) identificado(s)</small>}
+                        <small>{modes[item.parsed.mode].name} · {item.parsed.contest ? t("contest",{number:item.parsed.contest}) : t("confirmContest")} · {t("gameCount",{count:item.parsed.rows.length})}</small>}
                     </div>
                     <span className={"status " + (completed[item.id] === "saved" ? "won" : item.status === "error" || active?.id === item.id ? "pending" : "")}>
-                      {item.status === "error" ? "Falha" : completed[item.id] === "saved" ? "Salvo" : completed[item.id] === "skipped" ? "Ignorado" : active?.id === item.id ? "Em revisão" : "Na fila"}
+                      {item.status === "error" ? t("failed") : completed[item.id] === "saved" ? t("saved") : completed[item.id] === "skipped" ? t("skipped") : active?.id === item.id ? t("review") : t("queue")}
                     </span>
                   </article>
                 ))}
               </div>
-              {active && <small>Revise e salve um comprovante por vez. Modalidade, concurso e valor são independentes para cada arquivo.</small>}
+              {active && <small>{t("hint")}</small>}
             </section>
           )}
         </>
@@ -127,18 +130,18 @@ export default function GameForm({ existing, initialPoolId, close }: {
       ) : (
         <div className="receipt-completion">
           <Check size={24} />
-          <h3>{saved ? "Revisão concluída" : "Nenhum jogo salvo"}</h3>
-          <p className="muted">{saved} comprovante(s) salvo(s).{failed ? " Os arquivos com falha não foram salvos." : ""}</p>
-          <button type="button" className="primary wide" disabled={busy} onClick={close}>Concluir</button>
-          <button type="button" className="secondary wide" disabled={busy} onClick={() => { setItems([]); setCompleted({}); }}>Registrar manualmente</button>
+          <h3>{saved ? t("done") : t("none")}</h3>
+          <p className="muted">{t("savedCount",{count:saved})}{failed ? t("failedNote") : ""}</p>
+          <button type="button" className="primary wide" disabled={busy} onClick={close}>{t("finish")}</button>
+          <button type="button" className="secondary wide" disabled={busy} onClick={() => { setItems([]); setCompleted({}); }}>{t("manual")}</button>
         </div>
       )}
       {confirmClose && (
-        <Modal title="Encerrar importação?" size="compact" close={() => setConfirmClose(false)}>
-          <p>Os jogos já salvos serão mantidos. Os arquivos ainda não revisados não serão registrados.</p>
+        <Modal title={t("closeTitle")} size="compact" close={() => setConfirmClose(false)}>
+          <p>{t("closeHint")}</p>
           <div className="modal-actions">
-            <button className="secondary" onClick={() => setConfirmClose(false)}>Continuar revisão</button>
-            <button className="danger" onClick={close}>Encerrar</button>
+            <button className="secondary" onClick={() => setConfirmClose(false)}>{t("continue")}</button>
+            <button className="danger" onClick={close}>{t("close")}</button>
           </div>
         </Modal>
       )}
