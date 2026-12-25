@@ -1,3 +1,5 @@
+import {useTranslation} from "react-i18next";
+import "./ContestBrowser/ContestBrowser.i18n";
 import { DateField } from "./Pickers";
 import { useState } from "react";
 import {
@@ -52,6 +54,7 @@ function ContestRow({
   onSelect: (s: ContestSelection) => void;
   compact?: boolean;
 }) {
+  const {t}=useTranslation("components.contestBrowser");
   const cached = useAppSelector((s) => s.vault.draws[key(mode, contest)]);
   const existing = contest === latest?.contest ? latest : cached;
   const query = useGetDrawQuery(
@@ -76,7 +79,7 @@ function ContestRow({
       }
     >
       <span className="contest-row-info">
-        <b>{mode === "megadavirada" && viradaEdition(contest) ? "Edição " + viradaEdition(contest)?.year + " · " : ""}Concurso {contest}</b>
+        <b>{mode === "megadavirada" && viradaEdition(contest) ? t("edition",{year:viradaEdition(contest)?.year}) + " · " : ""}{t("contest",{number:contest})}</b>
         <small>
           {draw
             ? formatDate(draw.date)
@@ -84,7 +87,7 @@ function ContestRow({
               ? formatDate(knownContestDate(mode, contest))
               : query.isFetching
               ? <Skeleton width={85} height={11} />
-              : "Data indisponível"}
+              : t("unavailable")}
         </small>
       </span>
       {!compact && (draw ? <Balls mode={mode} numbers={draw.numbers} /> : loading &&
@@ -96,7 +99,7 @@ function ContestRow({
           <Skeleton width={62} height={23} />
         ) : (
           <span className={"status " + (draw ? "won" : "pending")}>
-            {draw ? "Realizado" : "Não consultado"}
+            {draw ? t("completed") : t("notChecked")}
           </span>
         )}
       </span>
@@ -121,6 +124,7 @@ export default function ContestBrowser({
   loading?: boolean;
   error?: boolean;
 }) {
+  const {t}=useTranslation("components.contestBrowser");
   const [page, setPage] = useState(1);
   const dispatch = useAppDispatch();
   const cache = useAppSelector(s => s.vault.draws);
@@ -141,13 +145,13 @@ export default function ContestBrowser({
           try { d = await req.unwrap(); } finally { req.unsubscribe(); }
         }
         const date = toDateInput(d.date);
-        if (!date) throw Error("Data indisponível para o concurso " + n);
+        if (!date) throw Error("missing-draw-date");
         if (date.slice(0,7) < month) break;
         if (date.startsWith(month)) matches.push(n);
         n = d.previousContest && d.previousContest < n ? d.previousContest : n-1;
       }
-      if (attempts >= 6000) setSearchError("Limite de consulta atingido; resultados parciais.");
-    } catch { setSearchError("Consulta incompleta. Alguns resultados não puderam ser carregados."); }
+      if (attempts >= 6000) setSearchError("limit");
+    } catch { setSearchError("incomplete"); }
     finally { setFound(matches); setPage(1); setSearching(false); }
   }
   const next = upcomingForMode(mode, latest);
@@ -157,9 +161,9 @@ export default function ContestBrowser({
     <section className={"contest-browser " + (compact ? "compact" : "")}>
       <div className="spread">
         <h3>
-          <CalendarDays size={18} /> Próximos concursos
+          <CalendarDays size={18} /> {t("upcoming")}
         </h3>
-        <span className="muted">Calendário</span>
+        <span className="muted">{t("calendar")}</span>
       </div>
       {next ? (
         <button
@@ -171,43 +175,43 @@ export default function ContestBrowser({
           onClick={() => onSelect(next)}
         >
           <span className="contest-row-info">
-            <b>{mode === "megadavirada" && viradaEdition(next.contest) ? "Edição " + viradaEdition(next.contest)?.year + " · " : ""}Concurso {next.contest}</b>
-            <small>Sorteio: {formatDate(next.date)}</small>
+            <b>{mode === "megadavirada" && viradaEdition(next.contest) ? t("edition",{year:viradaEdition(next.contest)?.year}) + " · " : ""}{t("contest",{number:next.contest})}</b>
+            <small>{t("drawDate",{date:formatDate(next.date)})}</small>
           </span>
           <span className="contest-row-tail">
             <span className="status pending">
-              <Clock size={13} /> Previsto
+              <Clock size={13} /> {t("expected")}
             </span>
             {selected === next.contest && <Check size={17} />}
           </span>
         </button>
       ) : loading ? (
-        <div role="status" aria-label="Carregando próximo concurso"><ContestSkeleton compact /></div>
+        <div role="status" aria-label={t("loadingNext")}><ContestSkeleton compact /></div>
       ) : (
-        <p className="muted">{error ? "Não foi possível consultar o calendário." : "Próximo concurso ainda não informado pela API."}</p>
+        <p className="muted">{error ? t("calendarError") : t("noNext")}</p>
       )}
       <small>
-        Datas posteriores:{" "}
+        {t("later")}{" "}
         <a
           href="https://loterias.caixa.gov.br/Paginas/regras-sorteios.aspx"
           target="_blank"
           rel="noreferrer"
         >
-          calendário oficial <ExternalLink size={12} />
+          {t("official")} <ExternalLink size={12} />
         </a>
         .
       </small>
       <div className="form">
-        <label>Mês e ano do sorteio<DateField type="month" value={month} disabled={searching} onChange={e=>setMonth(e.target.value)}/></label>
-        <button type="button" className="secondary" disabled={!month||!latest||searching} onClick={()=>void searchMonth()}>Buscar concursos</button>
-        <button type="button" className="text-btn" disabled={searching} onClick={()=>{setFound(null);setMonth("");setPage(1);setSearchError("");}}>Limpar período</button>
+        <label>{t("month")}<DateField type="month" value={month} disabled={searching} onChange={e=>setMonth(e.target.value)}/></label>
+        <button type="button" className="secondary" disabled={!month||!latest||searching} onClick={()=>void searchMonth()}>{t("search")}</button>
+        <button type="button" className="text-btn" disabled={searching} onClick={()=>{setFound(null);setMonth("");setPage(1);setSearchError("");}}>{t("clear")}</button>
         {searching && <ContestSkeleton compact/>}
-        {searchError && <p role="alert" className="error">{searchError}</p>}
-        {!searchError && found?.length===0 && <p>Nenhum concurso encontrado no período consultado.</p>}
+        {searchError && <p role="alert" className="error">{t(searchError)}</p>}
+        {!searchError && found?.length===0 && <p>{t("empty")}</p>}
       </div>
       <div className="spread contest-list-heading">
-        <h3>Concursos anteriores</h3>
-        {numbers.length > 0 && <small>Mais recentes primeiro</small>}
+        <h3>{t("previous")}</h3>
+        {numbers.length > 0 && <small>{t("recentFirst")}</small>}
       </div>
       {numbers.length > 0 ? (
         <>
@@ -230,28 +234,28 @@ export default function ContestBrowser({
               className="secondary"
               disabled={page <= 1}
               onClick={() => setPage((p) => p - 1)}
-              aria-label="Concursos mais recentes"
+              aria-label={t("newer")}
             >
               <ChevronLeft size={18} />
             </button>
-            <span>Página {page}</span>
+            <span>{t("page",{page})}</span>
             <button
               type="button"
               className="secondary"
               disabled={!hasMore}
               onClick={() => setPage((p) => p + 1)}
-              aria-label="Concursos mais antigos"
+              aria-label={t("older")}
             >
               <ChevronRight size={18} />
             </button>
           </div>
         </>
       ) : loading ? (
-        <div className="contest-list" role="status" aria-label="Carregando concursos anteriores">
+        <div className="contest-list" role="status" aria-label={t("loadingPrevious")}>
           {Array.from({length: 5}, (_, i) => <ContestSkeleton key={i} compact={compact} />)}
         </div>
       ) : (
-        <p className="muted">{error ? "Não foi possível consultar concursos anteriores." : "Nenhum concurso anterior disponível."}</p>
+        <p className="muted">{error ? t("previousError") : t("noPrevious")}</p>
       )}
     </section>
   );
