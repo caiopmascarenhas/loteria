@@ -1,6 +1,5 @@
 import { createApi, fakeBaseQuery } from "@reduxjs/toolkit/query/react";
 import { z } from "zod";
-import { isViradaContest, viradaResultCandidates, previousRegularContest } from "../domain/megaVirada";
 import {
   type Mode,
   drawSchema,
@@ -37,11 +36,7 @@ export const lotteryApi = createApi({
     getDraw: b.query<Draw, { mode: Mode; contest?: number }>({
       async queryFn({ mode, contest }, api) {
         const apiMode = mode === "megadavirada" ? "megasena" : mode;
-        const candidates: (number | undefined)[] = contest !== undefined ? [contest]
-          : mode === "megadavirada" ? viradaResultCandidates().slice(0, 2).map(e => e.contest)
-          : [undefined];
-        if (mode === "megasena" && contest && isViradaContest(contest))
-          return { error: { message: "Este concurso pertence à Mega da Virada." } };
+        const candidates = [contest];
         for (const target of candidates) {
         const suffix = target ? String(target) : "";
         const urls = [
@@ -68,15 +63,8 @@ export const lotteryApi = createApi({
             if (!response.ok) continue;
             const d = rawSchema.parse(await response.json());
             if (target && d.numero !== target) continue;
-            // An ordinary latest-result request may return the annual special.
-            if (mode === "megasena" && isViradaContest(d.numero)) {
-              if (!target) candidates.push(previousRegularContest(d.numero));
-              break;
-            }
-            // Never award a regular draw to a ticket registered as Mega da Virada.
-            if (mode === "megadavirada" && !isViradaContest(d.numero)) continue;
             const result = drawSchema.parse({
-              mode,
+              mode: apiMode,
               contest: d.numero,
               date: d.dataApuracao,
               numbers: d.listaDezenas,
