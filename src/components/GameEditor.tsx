@@ -1,3 +1,5 @@
+import {useTranslation} from "react-i18next";
+import "../screens/Games/Editor/Editor.i18n";
 import { Select, DateField } from "./Pickers";
 import { useState, type FormEvent } from "react";
 import { Plus, Check } from "lucide-react";
@@ -40,6 +42,7 @@ export default function GameEditor({
   batch?: boolean;
   onModeChange?: (mode: Mode) => void;
 }) {
+  const {t}=useTranslation("screens.games.editor");
   const dispatch = useAppDispatch();
   const pools = useAppSelector((s) => poolSelectors.selectAll(s.vault.pools));
   const [poolId, setPoolId] = useState(existing?.poolId ?? initialPoolId ?? "");
@@ -107,11 +110,11 @@ export default function GameEditor({
     if (disabled) return;
     setError("");
     if (!drafts.length || !contestValue || !cost || !date) {
-      setError("Preencha o concurso, as dezenas, a data e o valor.");
+      setError(t("required"));
       return;
     }
     if (drafts.some(d => !validDraft(mode, d))) {
-      setError("Complete as dezenas de todos os jogos antes de salvar."); return;
+      setError(t("complete")); return;
     }
     const parsed = drafts.map((draft) =>
       gameSchema.safeParse({
@@ -140,12 +143,12 @@ export default function GameEditor({
     const invalid = parsed.findIndex((p) => !p.success);
     if (invalid >= 0) {
       setError(
-        "Jogo " + (invalid + 1) + ": verifique as dezenas e os valores.",
+        t("invalid",{number:invalid+1}),
       );
       return;
     }
     if (existing && drafts.length !== 1) {
-      setError("Edite apenas um jogo por vez.");
+      setError(t("single"));
       return;
     }
     for (const p of parsed) if (p.success) dispatch(saveGame(p.data));
@@ -158,17 +161,17 @@ export default function GameEditor({
             <div className={"notice " + (recognizedCount ? "" : "warning")}>
               <Check size={20} />
               {recognizedCount
-                ? recognizedCount + " jogo(s) identificado(s)." + (receipt.parsed.expectedRows && receipt.parsed.expectedRows !== recognizedCount ? " A tabela contém " + receipt.parsed.expectedRows + " linhas; revise os jogos que faltam." : "") + " Confira as dezenas e o valor antes de salvar."
-                : "Não foi possível identificar as dezenas. Confira o texto e selecione-as manualmente."}
+                ? t("recognized",{count:recognizedCount}) + (receipt.parsed.expectedRows && receipt.parsed.expectedRows !== recognizedCount ? t("missing",{count:receipt.parsed.expectedRows}) : "") + t("verify")
+                : t("notRecognized")}
             </div>
             <details>
-              <summary>Ver texto reconhecido</summary>
+              <summary>{t("raw")}</summary>
               <pre className="ocr-text">{receipt.raw}</pre>
             </details>
           </>
         )}
         <label>
-          Modalidade
+          {t("mode")}
           <Select
             value={mode}
             onChange={(e) => {
@@ -195,7 +198,7 @@ export default function GameEditor({
         </label>
         <div className="form-grid">
           <label>
-            Concurso
+            {t("contest")}
             <input
               required
               inputMode="numeric"
@@ -212,11 +215,11 @@ export default function GameEditor({
                 if (correctMode !== mode) setMode(correctMode);
                 setLookupContest(n || undefined);
               }}
-              placeholder="Ex.: 2955"
+              placeholder={t("example")}
             />
           </label>
           <label>
-            Data da compra
+            {t("purchase")}
             <DateField
               required
               type="date"
@@ -227,7 +230,7 @@ export default function GameEditor({
         </div>
         <div className="form-grid contest-date-fields">
           <label>
-            Data do sorteio
+            {t("draw")}
             <DateField
               type="date"
               value={drawDate}
@@ -239,14 +242,14 @@ export default function GameEditor({
             className="secondary"
             onClick={() => setShowContests((v) => !v)}
           >
-            {showContests ? "Ocultar concursos" : "Selecionar concurso"}
+            {showContests ? t("hide") : t("select")}
           </button>
         </div>
         {latestQuery.isFetching && !latest && (
-          <LoadingHint label="Consultando calendário da modalidade…" />
+          <LoadingHint label={t("calendar")} />
         )}
-        {specific.isFetching && !drawDate && <LoadingHint label="Consultando data do sorteio…" />}
-        {specific.isError && !drawDate && <small>Data indisponível. Informe a data se souber.</small>}
+        {specific.isFetching && !drawDate && <LoadingHint label={t("loading")} />}
+        {specific.isError && !drawDate && <small>{t("unavailable")}</small>}
         {showContests && (
           <ContestBrowser
             key={mode}
@@ -268,7 +271,7 @@ export default function GameEditor({
           onChange={setDrafts} single={!!existing} recognized={review && recognizedCount > 0} />
         <div className="form-grid">
           <label>
-            Valor por jogo (R$)
+            {t("cost")}
             <input
               required
               type="number"
@@ -281,20 +284,20 @@ export default function GameEditor({
             />
           </label>
           <label>
-            Complemento (opcional)
+            {t("extra")}
             <input
               value={extra}
               onChange={(e) => setExtra(e.target.value)}
               maxLength={100}
-              placeholder="Mês, time, trevos, série…"
+              placeholder={t("extraHint")}
             />
           </label>
         </div>
         {pools.length > 0 && (
           <label>
-            Bolão (opcional)
+            {t("pool")}
             <Select value={poolId} onChange={(e) => setPoolId(e.target.value)}>
-              <option value="">Jogo individual</option>
+              <option value="">{t("individual")}</option>
               {pools.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.name}
@@ -302,19 +305,18 @@ export default function GameEditor({
               ))}
             </Select>
             <small>
-              Vincule apenas jogos do mesmo comprovante coletivo. Informe o
-              valor integral do jogo.
+              {t("poolHint")}
             </small>
           </label>
         )}
         <label>
-          Observação
+          {t("note")}
           <textarea
             rows={2}
             maxLength={1000}
             value={note}
             onChange={(e) => setNote(e.target.value)}
-            placeholder="Bolão, comprovante, apelido…"
+            placeholder={t("noteHint")}
           />
         </label>
         {error && (
@@ -324,9 +326,9 @@ export default function GameEditor({
         )}
         <button className="primary wide" disabled={disabled} type="submit">
           <Plus size={19} />
-          {existing ? "Salvar alterações" : batch ? "Salvar jogos deste arquivo" : "Salvar jogos"}
+          {existing ? t("saveEdit") : batch ? t("saveFile") : t("save")}
         </button>
-        {onSkip && <button type="button" className="secondary wide" onClick={onSkip} disabled={disabled}>Ignorar este arquivo</button>}
+        {onSkip && <button type="button" className="secondary wide" onClick={onSkip} disabled={disabled}>{t("skip")}</button>}
       </form>
   );
 }
