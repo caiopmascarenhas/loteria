@@ -1,3 +1,4 @@
+import { Select, DateField } from "./Pickers";
 import "./reportResponsive.css";
 import { useState } from "react";
 import { useAppSelector } from "../app/hooks";
@@ -16,14 +17,14 @@ export default function ExportReports({ kind, ids, close }: {kind:"games"|"pools
  const count=kind==="games"?selectedGames.length:selectedPools.length;
  return <Modal title={kind==="games"?"Exportar jogos":"Exportar bolões"} close={()=>{if(!busy)close();}}>
  <div className="form report-form">
- <label>Registros<select value={scope} onChange={e=>setScope(e.target.value)}><option value="filtered">Seleção atual</option><option value="all">Todos os registros</option></select></label>
+ <label>Registros<Select value={scope} onChange={e=>setScope(e.target.value)}><option value="filtered">Seleção atual</option><option value="all">Todos os registros</option></Select></label>
  {kind==="games"&&<>
- <label>Modalidade<select value={mode} onChange={e=>setMode(e.target.value)}><option value="all">Todas</option>{modeKeys.map(k=><option key={k} value={k}>{modes[k].name}</option>)}</select></label>
- <label>Status<select value={status} onChange={e=>setStatus(e.target.value)}><option value="all">Todos</option><option value="won">Premiado</option><option value="lost">Não premiado</option><option value="pending">Aguardando</option><option value="review">Conferência manual</option></select></label>
+ <label>Modalidade<Select value={mode} onChange={e=>setMode(e.target.value)}><option value="all">Todas</option>{modeKeys.map(k=><option key={k} value={k}>{modes[k].name}</option>)}</Select></label>
+ <label>Status<Select value={status} onChange={e=>setStatus(e.target.value)}><option value="all">Todos</option><option value="won">Premiado</option><option value="lost">Não premiado</option><option value="pending">Aguardando</option><option value="review">Conferência manual</option></Select></label>
  <label>Concurso<input type="number" min="1" value={contest} onChange={e=>setContest(e.target.value)}/></label>
- <div className="form-grid"><label>Compra a partir de<input type="date" value={from} onChange={e=>setFrom(e.target.value)}/></label><label>Compra até<input type="date" value={to} onChange={e=>setTo(e.target.value)}/></label></div>
+ <div className="form-grid"><label>Compra a partir de<DateField type="date" value={from} onChange={e=>setFrom(e.target.value)}/></label><label>Compra até<DateField type="date" value={to} onChange={e=>setTo(e.target.value)}/></label></div>
  </>}
- <label>Formato<select value={format} onChange={e=>setFormat(e.target.value==="pdf"?"pdf":"xlsx")}><option value="xlsx">Excel (.xlsx)</option><option value="pdf">PDF (.pdf)</option></select></label>
+ <label>Formato<Select value={format} onChange={e=>setFormat(e.target.value==="pdf"?"pdf":"xlsx")}><option value="xlsx">Excel (.xlsx)</option><option value="pdf">PDF (.pdf)</option></Select></label>
  <p>{count} registro(s) para exportar. {kind==="pools"?"Inclui participantes, cotas, pagamentos, jogos e rateio conhecido.":""}</p>
  {busy&&<ResultSkeleton/>}{error&&<p className="error" role="alert">{error}</p>}
  <button className="primary wide" disabled={busy||!count||!!(from&&to&&from>to)} onClick={async()=>{setBusy(true);setError("");try{await exportReports(kind==="games"?[gameReport(selectedGames,v.draws,pools)]:poolReports(selectedPools,games,v.draws),format,"loteria-"+kind);close();}catch(e){setError(e instanceof Error?e.message:"Falha ao exportar.");}finally{setBusy(false);}}}>{busy?"Gerando arquivo…":"Baixar relatório"}</button>
