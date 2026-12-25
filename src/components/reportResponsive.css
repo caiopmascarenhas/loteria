@@ -1,0 +1,5 @@
+.report-form,.report-form > *, .report-form label { min-width: 0; max-width: 100%; box-sizing: border-box; }
+.report-form input:not([type=checkbox]), .report-form select { min-width: 0; max-width: 100%; width: 100%; }
+.report-form .balls { display:flex; flex-wrap:wrap; max-width:100%; }
+.report-form .game-card { overflow-wrap:anywhere; }
+@media(max-width:600px){.report-form .form-grid { grid-template-columns: minmax(0,1fr); }}
