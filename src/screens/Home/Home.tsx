@@ -85,7 +85,7 @@ return (<>
                     <p>
                       {t("text10")}
                     </p>
-                    <button className="secondary" onClick={() => setForm(true)}>
+                    <button className="secondary" onClick={() => onCreate()}>
                       <Plus size={18} /> {t("text11")}
                     </button>
                   </div>
