@@ -20,8 +20,8 @@ export function Select({value,onChange,children,disabled,required,className,id,"
 }
 const months=Array.from({length:12},(_,i)=>new Intl.DateTimeFormat("pt-BR",{month:"long"}).format(new Date(2020,i,1)));
 const pad=(n:number)=>String(n).padStart(2,"0");
-type DateProps={type:"date"|"month";value:string;onChange:(e:Change)=>void;disabled?:boolean;required?:boolean;min?:string;max?:string;className?:string;id?:string;"aria-label"?:string};
-export function DateField({type,value,onChange,disabled,required,min,max,className,id,"aria-label":label}:DateProps){
+type DateProps={type:"date"|"month";value?:string;onChange:(e:Change)=>void;disabled?:boolean;required?:boolean;min?:string;max?:string;className?:string;id?:string;"aria-label"?:string};
+export function DateField({type,value="",onChange,disabled,required,min,max,className,id,"aria-label":label}:DateProps){
  const [open,setOpen]=useState(false),[year,setYear]=useState(2026),[month,setMonth]=useState(0),[years,setYears]=useState(false);
  const now=new Date(), monthOnly=type==="month";
  const start=()=>{const parts=value.split("-").map(Number);setYear(parts[0]||now.getFullYear());setMonth(parts[1]?parts[1]-1:now.getMonth());setYears(false);setOpen(true);};
