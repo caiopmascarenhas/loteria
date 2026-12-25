@@ -1,3 +1,5 @@
+import {useTranslation} from "react-i18next";
+import "./Modal.i18n";
 import {
   useCallback,
   useId,
@@ -30,6 +32,7 @@ const Modal: FC<ModalProps> = ({
   children,
   size = "standard",
 }) => {
+  const {t}=useTranslation("components.modal");
   const titleId = useId();
   const layerRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLElement>(null);
@@ -130,7 +133,7 @@ const Modal: FC<ModalProps> = ({
         <header className="modal-header">
           <span className="modal-handle" aria-hidden="true" />
           <h2 id={titleId}>{title}</h2>
-          <button ref={closeButtonRef} type="button" className="modal-close icon-btn" aria-label="Fechar" onClick={requestClose}>
+          <button ref={closeButtonRef} type="button" className="modal-close icon-btn" aria-label={t("close")} onClick={requestClose}>
             <X size={22} aria-hidden="true" />
           </button>
         </header>
