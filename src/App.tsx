@@ -1,3 +1,4 @@
+import ExportReports from "./components/ExportReports";
 import { formatDate } from "./domain/contests";
 import { useState, useMemo } from "react";
 import {
@@ -62,6 +63,7 @@ const statusLabels = {
   review: "Conferir manualmente",
 };
 export default function App() {
+  const [exportOpen, setExportOpen] = useState(false);
   const dispatch = useAppDispatch(),
     store = useAppStore();
   const v = useAppSelector((s) => s.vault);
@@ -457,6 +459,7 @@ export default function App() {
                   {sync ? "Consultando…" : "Conferir resultados"}
                 </button>
               </div>
+              <button className="secondary" onClick={() => setExportOpen(true)}><ArrowDownToLine size={18}/> Exportar jogos</button>
               {page === "prizes" && (
                 <div className="total-banner">
                   <Trophy size={26} />
@@ -621,6 +624,7 @@ export default function App() {
           </button>
         ))}
       </nav>
+      {exportOpen && <ExportReports kind="games" ids={filtered.map(r=>r.g.id)} close={()=>setExportOpen(false)}/>}
       {form && (
         <GameForm
           existing={form === true ? undefined : form}
