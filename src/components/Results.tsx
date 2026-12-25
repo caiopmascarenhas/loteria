@@ -127,17 +127,6 @@ function DrawCard({ d }: { d: Draw }) {
           <Balls mode={d.mode} numbers={d.second} />
         </>
       )}
-      <div className="draw-meta">
-        <Calendar size={17} />
-        <span>
-          Próximo concurso: {d.nextContest ?? "—"} · {formatDate(d.nextDate)}
-        </span>
-      </div>
-      {d.nextPrize > 0 && (
-        <p>
-          Estimativa do próximo concurso {d.nextContest ?? "—"}: <b>{money(d.nextPrize)}</b>
-        </p>
-      )}
       {d.prizes.length > 0 && (
         <div className="prize-table">
           <div>
@@ -257,6 +246,12 @@ export default function Results() {
           <RefreshCw size={20} />
         </button>
       </form>
+      {upcoming && latest && <article className="draw-card scheduled-card" style={{marginBottom:16}}>
+        <div className="spread"><strong>Próximo sorteio</strong><span className="status pending">Aguardando sorteio</span></div>
+        <div className="spread"><ModeTag mode={mode}/><span>Concurso {upcoming.contest}</span></div>
+        {latest.nextContest === upcoming.contest && latest.nextPrize > 0 && <div><small>Prêmio estimado</small><h2>{money(latest.nextPrize)}</h2></div>}
+        <div className="draw-meta"><Calendar size={18}/><span>{formatDate(upcoming.date)}</span></div>
+      </article>}
       <section id="contest-detail" className="contest-detail">
         {!future && query.isFetching && (current
           ? <LoadingHint label="Atualizando resultado…" />
@@ -276,7 +271,7 @@ export default function Results() {
             </a>
           </div>
         )}
-        {future && (
+        {future && contest !== upcoming?.contest && (
           <article className="draw-card scheduled-card">
             <div className="spread">
               <ModeTag mode={mode} />
@@ -300,7 +295,7 @@ export default function Results() {
             </p>
           </article>
         )}
-        {current && <DrawCard d={current} />}
+        {current && <><h3>{current.contest === latest?.contest ? "Último resultado" : "Resultado do concurso consultado"}</h3><DrawCard d={current} /></>}
       </section>
       <div className="panel contest-panel">
         <ContestBrowser
