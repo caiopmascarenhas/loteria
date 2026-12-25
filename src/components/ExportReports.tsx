@@ -1,3 +1,4 @@
+import "./reportResponsive.css";
 import { useState } from "react";
 import { useAppSelector } from "../app/hooks";
 import { gameSelectors, poolSelectors } from "../features/vault";
@@ -14,7 +15,7 @@ export default function ExportReports({ kind, ids, close }: {kind:"games"|"pools
  const selectedPools=pools.filter(p=>scope==="all"||ids.includes(p.id));
  const count=kind==="games"?selectedGames.length:selectedPools.length;
  return <Modal title={kind==="games"?"Exportar jogos":"Exportar bolões"} close={()=>{if(!busy)close();}}>
- <div className="form">
+ <div className="form report-form">
  <label>Registros<select value={scope} onChange={e=>setScope(e.target.value)}><option value="filtered">Seleção atual</option><option value="all">Todos os registros</option></select></label>
  {kind==="games"&&<>
  <label>Modalidade<select value={mode} onChange={e=>setMode(e.target.value)}><option value="all">Todas</option>{modeKeys.map(k=><option key={k} value={k}>{modes[k].name}</option>)}</select></label>
