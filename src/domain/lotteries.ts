@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { isViradaContest } from "./megaVirada";
 
 export const modes = {
   megasena: {
@@ -118,13 +117,14 @@ export const modes = {
   },
 } as const;
 export type Mode = keyof typeof modes;
-export const modeKeys = Object.keys(modes) as [Mode, ...Mode[]];
-export const contestMode = (mode: Mode, contest: number): Mode =>
-  mode === "megasena" && isViradaContest(contest) ? "megadavirada" : mode;
+const schemaModes = Object.keys(modes) as [Mode, ...Mode[]];
+export const modeKeys = schemaModes.filter(m => m !== "megadavirada") as [Mode, ...Mode[]];
+export const contestMode = (mode: Mode, _contest: number): Mode =>
+  mode === "megadavirada" ? "megasena" : mode;
 export const gameSchema = z
   .object({
     id: z.string().min(1),
-    mode: z.enum(modeKeys),
+    mode: z.enum(schemaModes),
     contest: z.number().int().positive(),
     numbers: z.array(z.number().int()),
     cost: z.number().finite().nonnegative(),
@@ -160,7 +160,7 @@ export const gameSchema = z
   }).transform((g) => ({ ...g, mode: contestMode(g.mode, g.contest) }));
 export type Game = z.infer<typeof gameSchema>;
 export const drawSchema = z.object({
-  mode: z.enum(modeKeys),
+  mode: z.enum(schemaModes),
   contest: z.number().int().positive(),
   date: z.string(),
   numbers: z.array(z.number().int()).min(1),
@@ -204,7 +204,7 @@ export function isValidDraw(d: Draw): boolean {
     (d.mode === "supersete" || new Set(d.numbers).size === d.numbers.length)
   );
 }
-export const key = (mode: Mode, contest: number) => mode + ":" + contest;
+export const key = (mode: Mode, contest: number) => contestMode(mode, contest) + ":" + contest;
 export const money = (n: number) =>
   n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 export const num = (n: number, mode?: Mode) =>
@@ -222,7 +222,7 @@ export function assess(game: Game, draw?: Draw) {
       hits: null,
       detail: "Conferência manual",
     } as const;
-  if (!draw || draw.mode !== game.mode || draw.contest !== game.contest)
+  if (!draw || contestMode(draw.mode, draw.contest) !== contestMode(game.mode, game.contest) || draw.contest !== game.contest)
     return {
       status: "pending",
       prize: null,
