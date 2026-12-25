@@ -1,3 +1,4 @@
+import ExportReports from "./ExportReports";
 import { useMemo, useState } from "react";
 import {
   Users,
@@ -43,6 +44,7 @@ const resultLabels = {
 };
 
 export default function Pools({ onRegister, onEditGame, onReviewGame }: Props) {
+  const [exportOpen, setExportOpen] = useState(false);
   const dispatch = useAppDispatch();
   const v = useAppSelector((s) => s.vault);
   const pools = useMemo(() => poolSelectors.selectAll(v.pools), [v.pools]);
@@ -121,6 +123,7 @@ export default function Pools({ onRegister, onEditGame, onReviewGame }: Props) {
               <Plus size={19} /> Registrar bolão
             </button>
           </div>
+          <button className="secondary" onClick={()=>setExportOpen(true)}>Exportar bolões</button>
           {pools.length > 0 && (
             <div className="pool-overview">
               <article className="stat">
@@ -284,6 +287,7 @@ export default function Pools({ onRegister, onEditGame, onReviewGame }: Props) {
               </button>
             </div>
           </div>
+          <button className="secondary" onClick={()=>setExportOpen(true)}>Exportar bolão</button>
           {pool.note && <p className="pool-note">{pool.note}</p>}
           <div className="pool-overview">
             <article className="stat">
@@ -580,6 +584,7 @@ export default function Pools({ onRegister, onEditGame, onReviewGame }: Props) {
           </div>
         </>
       )}
+      {exportOpen && <ExportReports kind="pools" ids={pool?[pool.id]:filtered.map(p=>p.id)} close={()=>setExportOpen(false)}/>}
       {edit && (
         <PoolForm
           pool={edit === true ? undefined : edit}
