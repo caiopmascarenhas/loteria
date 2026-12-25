@@ -1,3 +1,5 @@
+import {useTranslation} from "react-i18next";
+import "../screens/Results/Results.i18n";
 import { Select, DateField } from "./Pickers";
 import { useState } from "react";
 import {
@@ -34,13 +36,14 @@ export function ManualDraw({
   contest?: number;
   close: () => void;
 }) {
+  const {t}=useTranslation("screens.results");
   const [n, setN] = useState(String(contest ?? "")),
     [date, setDate] = useState(""),
     [numbers, setNumbers] = useState(""),
     [error, setError] = useState("");
   const dispatch = useAppDispatch();
   return (
-    <Modal title="Registrar resultado manual" close={close}>
+    <Modal title={t("label0")} close={close}>
       <form
         className="form"
         onSubmit={(e) => {
@@ -69,7 +72,7 @@ export function ManualDraw({
             !isValidDraw(d.data) ||
             d.data.numbers.some((v) => v < m.first || v > m.range)
           ) {
-            setError("Confira o resultado digitado.");
+            setError(t("label1"));
             return;
           }
           dispatch(saveDraw(d.data));
@@ -77,11 +80,10 @@ export function ManualDraw({
         }}
       >
         <p>
-          Use exclusivamente dezenas de um resultado oficial. O rateio não será
-          estimado.
+          {t("label2")}
         </p>
         <label>
-          Concurso
+          {t("label3")}
           <input
             required
             type="number"
@@ -91,7 +93,7 @@ export function ManualDraw({
           />
         </label>
         <label>
-          Data do sorteio
+          {t("label4")}
           <DateField
             required
             type="date"
@@ -100,7 +102,7 @@ export function ManualDraw({
           />
         </label>
         <label>
-          Dezenas sorteadas
+          {t("label5")}
           <textarea
             required
             value={numbers}
@@ -108,32 +110,33 @@ export function ManualDraw({
           />
         </label>
         {error && <p className="error">{error}</p>}
-        <button className="primary">Salvar resultado</button>
+        <button className="primary">{t("label6")}</button>
       </form>
     </Modal>
   );
 }
 function DrawCard({ d }: { d: Draw }) {
+  const {t}=useTranslation("screens.results");
   return (
     <article className="draw-card">
       <div className="spread">
         <ModeTag mode={d.mode} />
-        <span className="muted">Concurso {d.contest}</span>
+        <span className="muted">{t("label3")} {d.contest}</span>
       </div>
       <h2>{formatDate(d.date)}</h2>
       <Balls mode={d.mode} numbers={d.numbers} />
       {d.second.length > 0 && (
         <>
-          <small>Segundo sorteio</small>
+          <small>{t("label7")}</small>
           <Balls mode={d.mode} numbers={d.second} />
         </>
       )}
       {d.prizes.length > 0 && (
         <div className="prize-table">
           <div>
-            <b>Faixa</b>
-            <b>Ganhadores</b>
-            <b>Prêmio</b>
+            <b>{t("label8")}</b>
+            <b>{t("label9")}</b>
+            <b>{t("label10")}</b>
           </div>
           {d.prizes.map((p, i) => (
             <div key={i}>
@@ -145,11 +148,11 @@ function DrawCard({ d }: { d: Draw }) {
         </div>
       )}
       <small className="muted">
-        Fonte:{" "}
+        {t("label11")}{" "}
         {d.source === "manual"
-          ? "Registro manual"
+          ? t("label12")
           : d.source === "caixa"
-            ? "Portal da Caixa"
+            ? t("label13")
             : "API Guidi"}{" "}
         · {new Date(d.updatedAt).toLocaleString("pt-BR")}
       </small>
@@ -157,6 +160,7 @@ function DrawCard({ d }: { d: Draw }) {
   );
 }
 export default function Results() {
+  const {t}=useTranslation("screens.results");
   const [mode, setMode] = useState<Mode>("megasena"),
     [input, setInput] = useState(""),
     [contest, setContest] = useState<number>(),
@@ -188,11 +192,11 @@ export default function Results() {
     <>
       <div className="page-head">
         <div>
-          <h1>Resultados</h1>
-          <p>Consulte concursos e confira o rateio divulgado.</p>
+          <h1>{t("label14")}</h1>
+          <p>{t("label15")}</p>
         </div>
         <button className="secondary" onClick={() => setManual(true)}>
-          <Database size={18} /> Registrar resultado
+          <Database size={18} /> {t("label16")}
         </button>
       </div>
       <form
@@ -204,7 +208,7 @@ export default function Results() {
         }}
       >
         <label>
-          Modalidade
+          {t("label17")}
           <Select
             value={mode}
             onChange={(e) => {
@@ -221,22 +225,22 @@ export default function Results() {
           </Select>
         </label>
         <label>
-          Concurso
+          {t("label3")}
           <input
             type="number"
             min="1"
-            placeholder="Último concurso"
+            placeholder={t("label18")}
             value={input}
             onChange={(e) => setInput(e.target.value)}
           />
         </label>
         <button className="primary" type="submit">
-          <Search size={18} /> Consultar
+          <Search size={18} /> {t("label19")}
         </button>
         <button
           className="icon-btn"
           type="button"
-          aria-label="Atualizar"
+          aria-label={t("label20")}
           disabled={latestQuery.isFetching || query.isFetching}
           onClick={() => {
             void latestQuery.refetch();
@@ -248,27 +252,27 @@ export default function Results() {
         </button>
       </form>
       {upcoming && latest && <article className="draw-card scheduled-card" style={{marginBottom:16}}>
-        <div className="spread"><strong>Próximo sorteio</strong><span className="status pending">Aguardando sorteio</span></div>
-        <div className="spread"><ModeTag mode={mode}/><span>Concurso {upcoming.contest}</span></div>
-        {latest.nextContest === upcoming.contest && latest.nextPrize > 0 && <div><small>Prêmio estimado</small><h2>{money(latest.nextPrize)}</h2></div>}
+        <div className="spread"><strong>{t("label21")}</strong><span className="status pending">{t("label22")}</span></div>
+        <div className="spread"><ModeTag mode={mode}/><span>{t("label3")} {upcoming.contest}</span></div>
+        {latest.nextContest === upcoming.contest && latest.nextPrize > 0 && <div><small>{t("label23")}</small><h2>{money(latest.nextPrize)}</h2></div>}
         <div className="draw-meta"><Calendar size={18}/><span>{formatDate(upcoming.date)}</span></div>
       </article>}
       <section id="contest-detail" className="contest-detail">
         {!future && query.isFetching && (current
-          ? <LoadingHint label="Atualizando resultado…" />
+          ? <LoadingHint label={t("label24")} />
           : <ResultSkeleton />)}
         {!future && query.isError && (
           <div className="notice warning">
-            A consulta online não respondeu.{" "}
+            {t("label25")}{" "}
             {current
-              ? "Exibindo resultado salvo."
-              : "Você pode inserir um resultado manualmente."}{" "}
+              ? t("label26")
+              : t("label27")}{" "}
             <a
               href="https://loterias.caixa.gov.br"
               target="_blank"
               rel="noreferrer"
             >
-              Portal da Caixa <ExternalLink size={13} />
+              {t("label13")} <ExternalLink size={13} />
             </a>
           </div>
         )}
@@ -276,27 +280,27 @@ export default function Results() {
           <article className="draw-card scheduled-card">
             <div className="spread">
               <ModeTag mode={mode} />
-              <span className="status pending">Aguardando sorteio</span>
+              <span className="status pending">{t("label22")}</span>
             </div>
-            <h2>Concurso {contest}</h2>
+            <h2>{t("label3")} {contest}</h2>
             <div className="draw-meta">
               <Calendar size={18} />
-              <span>Data prevista: {formatDate(nextDate)}</span>
+              <span>{t("label28")} {formatDate(nextDate)}</span>
             </div>
             {upcoming?.contest === contest &&
               latest?.nextContest === contest &&
               latest.nextPrize > 0 && (
                 <p>
-                  Estimativa divulgada pela Caixa:{" "}
+                  {t("label29")}{" "}
                   <b>{money(latest.nextPrize)}</b>
                 </p>
               )}
             <p className="muted">
-              Resultado e premiação disponíveis somente após a apuração oficial.
+              {t("label30")}
             </p>
           </article>
         )}
-        {current && <><h3>{current.contest === latest?.contest ? "Último resultado" : "Resultado do concurso consultado"}</h3><DrawCard d={current} /></>}
+        {current && <><h3>{current.contest === latest?.contest ? t("label31") : t("label32")}</h3><DrawCard d={current} /></>}
       </section>
       <div className="panel contest-panel">
         <ContestBrowser
