@@ -1,0 +1,16 @@
+{
+  "mode": "Lottery",
+  "contest": "Draw",
+  "numbers": "Numbers",
+  "amount": "Amount",
+  "date": "Purchase date",
+  "note": "Note",
+  "example": "Example",
+  "games": "Games",
+  "filename": "games-template.xlsx",
+  "size": "File exceeds 10 MB.",
+  "row": "row {{number}}",
+  "invalid": "Check lottery, draw, numbers, amount and date.",
+  "limit": "Limit of 2,000 rows per import.",
+  "error": "Read failed."
+}
