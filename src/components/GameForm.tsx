@@ -10,6 +10,7 @@ import {
 } from "../services/receiptBatch";
 import { Modal } from "./Shared";
 import GameEditor from "./GameEditor";
+import ExcelImport from "./ExcelImport";
 import "./receiptBatch.css";
 
 export default function GameForm({ existing, initialPoolId, close }: {
@@ -17,6 +18,7 @@ export default function GameForm({ existing, initialPoolId, close }: {
   initialPoolId?: string;
   close: () => void;
 }) {
+  const [excel, setExcel] = useState(false);
   const [items, setItems] = useState<ReceiptReview[]>([]);
   const [completed, setCompleted] = useState<Record<string, ReviewStatus>>({});
   const [progress, setProgress] = useState("");
@@ -65,6 +67,7 @@ export default function GameForm({ existing, initialPoolId, close }: {
     else close();
   };
 
+  if (excel) return <ExcelImport initialPoolId={initialPoolId} close={close} />;
   return (
     <Modal title={existing ? "Editar jogo" : "Registrar jogos"} close={requestClose}>
       {!existing && (
@@ -85,6 +88,7 @@ export default function GameForm({ existing, initialPoolId, close }: {
                 onChange={e => { const files = Array.from(e.target.files ?? []); e.target.value = ""; void importFiles(files); }} />
             </label>
           </div>
+          <button type="button" className="secondary wide" disabled={busy || pending > 0} onClick={() => setExcel(true)}>Importar Excel</button>
           {progress && <div className="notice receipt-progress" role="status"><ScanLine size={20} /><span>{progress}</span></div>}
           {error && <p role="alert" className="error">{error}</p>}
           {items.length > 0 && (
