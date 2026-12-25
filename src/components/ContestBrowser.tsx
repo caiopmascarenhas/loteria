@@ -7,8 +7,8 @@ import {
   Clock,
   ExternalLink,
 } from "lucide-react";
-import { useAppSelector } from "../app/hooks";
-import { useGetDrawQuery } from "../services/lotteryApi";
+import { useAppDispatch, useAppSelector } from "../app/hooks";
+import { lotteryApi, useGetDrawQuery } from "../services/lotteryApi";
 import { type Draw, type Mode, key } from "../domain/lotteries";
 import {
   formatDate,
@@ -121,9 +121,37 @@ export default function ContestBrowser({
   error?: boolean;
 }) {
   const [page, setPage] = useState(1);
+  const dispatch = useAppDispatch();
+  const cache = useAppSelector(s => s.vault.draws);
+  const [month, setMonth] = useState("");
+  const [found, setFound] = useState<number[] | null>(null);
+  const [searching, setSearching] = useState(false);
+  const [searchError, setSearchError] = useState("");
+  async function searchMonth() {
+    if (!latest || !month) return;
+    setSearching(true); setFound(null); setSearchError("");
+    const matches: number[] = [];
+    try {
+      let n = latest.contest, attempts = 0;
+      while (n > 0 && attempts++ < 6000) {
+        let d = cache[key(mode,n)] ?? (n === latest.contest ? latest : undefined);
+        if (!d || d.source === "manual") {
+          const req = dispatch(lotteryApi.endpoints.getDraw.initiate({mode,contest:n},{subscribe:false}));
+          try { d = await req.unwrap(); } finally { req.unsubscribe(); }
+        }
+        const date = toDateInput(d.date);
+        if (!date) throw Error("Data indisponível para o concurso " + n);
+        if (date.slice(0,7) < month) break;
+        if (date.startsWith(month)) matches.push(n);
+        n = d.previousContest && d.previousContest < n ? d.previousContest : n-1;
+      }
+      if (attempts >= 6000) setSearchError("Limite de consulta atingido; resultados parciais.");
+    } catch { setSearchError("Consulta incompleta. Alguns resultados não puderam ser carregados."); }
+    finally { setFound(matches); setPage(1); setSearching(false); }
+  }
   const next = upcomingForMode(mode, latest);
-  const numbers = contestHistory(mode, latest, page);
-  const hasMore = contestHistory(mode, latest, page + 1).length > 0;
+  const numbers = found === null ? contestHistory(mode, latest, page) : found.slice((page-1)*5,page*5);
+  const hasMore = found === null ? contestHistory(mode, latest, page + 1).length > 0 : found.length > page*5;
   return (
     <section className={"contest-browser " + (compact ? "compact" : "")}>
       <div className="spread">
@@ -168,6 +196,14 @@ export default function ContestBrowser({
         </a>
         .
       </small>
+      <div className="form">
+        <label>Mês e ano do sorteio<input type="month" value={month} disabled={searching} onChange={e=>setMonth(e.target.value)}/></label>
+        <button type="button" className="secondary" disabled={!month||!latest||searching} onClick={()=>void searchMonth()}>Buscar concursos</button>
+        <button type="button" className="text-btn" disabled={searching} onClick={()=>{setFound(null);setMonth("");setPage(1);setSearchError("");}}>Limpar período</button>
+        {searching && <ContestSkeleton compact/>}
+        {searchError && <p role="alert" className="error">{searchError}</p>}
+        {found?.length===0 && <p>Nenhum concurso encontrado no período consultado.</p>}
+      </div>
       <div className="spread contest-list-heading">
         <h3>Concursos anteriores</h3>
         {numbers.length > 0 && <small>Mais recentes primeiro</small>}
