@@ -1,3 +1,4 @@
+import { Select, DateField } from "./Pickers";
 import { useState } from "react";
 import {
   RefreshCw,
@@ -91,7 +92,7 @@ export function ManualDraw({
         </label>
         <label>
           Data do sorteio
-          <input
+          <DateField
             required
             type="date"
             value={date}
@@ -204,7 +205,7 @@ export default function Results() {
       >
         <label>
           Modalidade
-          <select
+          <Select
             value={mode}
             onChange={(e) => {
               setMode(e.target.value as Mode);
@@ -217,7 +218,7 @@ export default function Results() {
                 {modes[k].name}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
         <label>
           Concurso
