@@ -1,5 +1,4 @@
 import type { Draw, Mode } from "./lotteries";
-import { isViradaContest, nextVirada, viradaResultCandidates, viradaEdition } from "./megaVirada";
 
 export type ContestSelection = {
   contest: number;
@@ -60,27 +59,10 @@ export function historicalNumbers(
   }).filter((n) => n > 0);
 }
 
-export function upcomingForMode(mode: Mode, draw?: Draw): ContestSelection | undefined {
-  if (mode === "megadavirada") {
-    const edition = nextVirada(draw?.contest);
-    return edition && { contest: edition.contest, date: edition.date, status: "scheduled" };
-  }
-  const next = scheduledContest(draw);
-  return mode === "megasena" && next && isViradaContest(next.contest) ? undefined : next;
+export function upcomingForMode(_mode: Mode, draw?: Draw): ContestSelection | undefined {
+  return scheduledContest(draw);
 }
-
-export function contestHistory(mode: Mode, latest: Draw | undefined, page: number, size = 5): number[] {
-  if (mode === "megadavirada") {
-    return viradaResultCandidates().map((edition) => edition.contest)
-      .filter((contest) => !latest || contest <= latest.contest)
-      .slice((page - 1) * size, page * size);
-  }
-  if (!latest) return [];
-  if (mode !== "megasena") return historicalNumbers(latest.contest, page, size, latest.previousContest);
-  const all = historicalNumbers(latest.contest, 1, page * size + 20, latest.previousContest)
-    .filter((contest) => !isViradaContest(contest));
-  return all.slice((page - 1) * size, page * size);
+export function contestHistory(_mode: Mode, latest: Draw | undefined, page: number, size = 5): number[] {
+  return latest ? historicalNumbers(latest.contest, page, size, latest.previousContest) : [];
 }
-
-export const knownContestDate = (mode: Mode, contest: number) =>
-  mode === "megadavirada" ? viradaEdition(contest)?.date : undefined;
+export const knownContestDate = (_mode: Mode, _contest: number): string | undefined => undefined;
