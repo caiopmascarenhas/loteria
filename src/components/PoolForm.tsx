@@ -1,3 +1,5 @@
+import {useTranslation} from "react-i18next";
+import "../screens/Pools/Form/Form.i18n";
 import { useState } from "react";
 import { Plus, Trash2, Users } from "lucide-react";
 import { Modal } from "./Shared";
@@ -20,6 +22,7 @@ export default function PoolForm({
   close: () => void;
   onSaved: (id: string) => void;
 }) {
+  const {t}=useTranslation("screens.pools.form");
   const dispatch = useAppDispatch();
   const [name, setName] = useState(pool?.name ?? "");
   const [shares, setShares] = useState(String(pool?.totalShares ?? ""));
@@ -34,7 +37,7 @@ export default function PoolForm({
       ps.map((p) => (p.id === id ? { ...p, ...patch } : p)),
     );
   return (
-    <Modal title={pool ? "Editar bolão" : "Registrar bolão"} close={close}>
+    <Modal title={pool ? t("label0") : t("label1")} close={close}>
       <form
         className="form"
         onSubmit={(e) => {
@@ -48,7 +51,7 @@ export default function PoolForm({
             createdAt: pool?.createdAt ?? new Date().toISOString(),
           });
           if (!parsed.success) {
-            setError(parsed.error.issues[0]?.message ?? "Confira os campos.");
+            setError(parsed.error.issues[0]?.message ?? t("label2"));
             return;
           }
           dispatch(savePool(parsed.data));
@@ -57,21 +60,20 @@ export default function PoolForm({
         }}
       >
         <p>
-          Organize um bolão já adquirido e registre a distribuição das cotas do
-          comprovante.
+          {t("label3")}
         </p>
         <label>
-          Nome do bolão
+          {t("label4")}
           <input
             required
             maxLength={120}
-            placeholder="Identificação do bolão"
+            placeholder={t("label5")}
             value={name}
             onChange={(e) => setName(e.target.value)}
           />
         </label>
         <label>
-          Total de cotas do comprovante
+          {t("label6")}
           <input
             required
             type="number"
@@ -79,33 +81,32 @@ export default function PoolForm({
             max="1000000"
             step="1"
             inputMode="numeric"
-            placeholder="Ex.: 10"
+            placeholder={t("label7")}
             value={shares}
             onChange={(e) => setShares(e.target.value)}
           />
           <small>
-            Inclua todas as cotas, mesmo as pertencentes a pessoas não
-            cadastradas.
+            {t("label8")}
           </small>
         </label>
         <div className="spread">
           <h3 className="pool-heading">
-            <Users size={18} /> Participantes
+            <Users size={18} /> {t("label9")}
           </h3>
           <span
             className={"status " + (total > Number(shares) ? "pending" : "")}
           >
-            {total} de {shares || "—"} cotas
+            {t("shareCount",{total,shares:shares||"—"})}
           </span>
         </div>
         {participants.map((p, i) => (
           <div className="participant-editor" key={p.id}>
             <div className="spread">
-              <b>Participante {i + 1}</b>
+              <b>{t("label10")} {i + 1}</b>
               <button
                 type="button"
                 className="icon-btn"
-                aria-label={"Remover participante " + (i + 1)}
+                aria-label={t("label11") + (i + 1)}
                 onClick={() =>
                   setParticipants((ps) => ps.filter((x) => x.id !== p.id))
                 }
@@ -115,17 +116,17 @@ export default function PoolForm({
             </div>
             <div className="participant-fields">
               <label>
-                Nome
+                {t("label12")}
                 <input
                   required
                   maxLength={100}
                   value={p.name}
                   onChange={(e) => update(p.id, { name: e.target.value })}
-                  placeholder="Nome ou apelido"
+                  placeholder={t("label13")}
                 />
               </label>
               <label>
-                Cotas
+                {t("label14")}
                 <input
                   required
                   min="1"
@@ -148,7 +149,7 @@ export default function PoolForm({
                   update(p.id, { contributionPaid: e.target.checked })
                 }
               />{" "}
-              Contribuição já recebida
+              {t("label15")}
             </label>
           </div>
         ))}
@@ -157,16 +158,16 @@ export default function PoolForm({
           className="secondary"
           onClick={() => setParticipants((ps) => [...ps, newParticipant()])}
         >
-          <Plus size={18} /> Adicionar participante
+          <Plus size={18} /> {t("label16")}
         </button>
         <label>
-          Observação
+          {t("label17")}
           <textarea
             rows={2}
             maxLength={1000}
             value={note}
             onChange={(e) => setNote(e.target.value)}
-            placeholder="Referência do comprovante, observações…"
+            placeholder={t("label18")}
           />
         </label>
         {error && (
@@ -175,7 +176,7 @@ export default function PoolForm({
           </p>
         )}
         <button type="submit" className="primary wide">
-          Salvar bolão
+          {t("label19")}
         </button>
       </form>
     </Modal>
