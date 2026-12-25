@@ -1,0 +1,16 @@
+{
+  "mode": "Modalidad",
+  "contest": "Sorteo",
+  "numbers": "Números",
+  "amount": "Importe",
+  "date": "Fecha de compra",
+  "note": "Observación",
+  "example": "Ejemplo",
+  "games": "Juegos",
+  "filename": "plantilla-juegos.xlsx",
+  "size": "Archivo superior a 10 MB.",
+  "row": "fila {{number}}",
+  "invalid": "Comprueba modalidad, sorteo, números, importe y fecha.",
+  "limit": "Límite de 2.000 filas por importación.",
+  "error": "Error de lectura."
+}
