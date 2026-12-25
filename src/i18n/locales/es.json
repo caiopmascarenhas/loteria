@@ -196,5 +196,15 @@
   "{{count}} trevos": "{{count}} tréboles",
   "Sem acertos": "Sin aciertos",
   "Time do coração": "Equipo favorito",
-  "Mês de sorte": "Mes de la suerte"
+  "Mês de sorte": "Mes de la suerte",
+  "Linhas da tabela: {{count}}": "Filas de la tabla: {{count}}",
+  "loteria-backup.json": "loteria-copia.json",
+  "{{count}}º sorteio": "Sorteo {{count}}",
+  "Sena (6 acertos)": "Seis aciertos",
+  "Quina (5 acertos)": "Cinco aciertos",
+  "Quadra (4 acertos)": "Cuatro aciertos",
+  "Terno (3 acertos)": "Tres aciertos",
+  "Duque (2 acertos)": "Dos aciertos",
+  "{{count}} colunas": "{{count}} columnas",
+  "e": "y"
 }

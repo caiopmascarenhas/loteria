@@ -1,3 +1,5 @@
+import { formatMessage, type LocalizedMessage } from "../i18n/messages";
+import { formatReceiptPreview } from "../i18n/format";
 import { displayLocale } from "../i18n/format";
 import {useTranslation} from "react-i18next";
 import "../screens/Games/Editor/Editor.i18n";
@@ -67,7 +69,7 @@ export default function GameEditor({
     ),
     [note, setNote] = useState(existing?.note ?? ""),
     [extra, setExtra] = useState(existing?.extra ?? ""),
-    [error, setError] = useState(""),
+    [error, setError] = useState<LocalizedMessage | null>(null),
     [review, setReview] = useState(!!receipt);
   const source = existing?.source ?? receipt?.source ?? "manual";
   const recognizedCount = receipt?.parsed.rows.length ?? 0;
@@ -109,13 +111,13 @@ export default function GameEditor({
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (disabled) return;
-    setError("");
+    setError(null);
     if (!drafts.length || !contestValue || !cost || !date) {
-      setError(t("required"));
+      setError({key:"required",ns:"screens.games.editor"});
       return;
     }
     if (drafts.some(d => !validDraft(mode, d))) {
-      setError(t("complete")); return;
+      setError({key:"complete",ns:"screens.games.editor"}); return;
     }
     const parsed = drafts.map((draft) =>
       gameSchema.safeParse({
@@ -144,12 +146,12 @@ export default function GameEditor({
     const invalid = parsed.findIndex((p) => !p.success);
     if (invalid >= 0) {
       setError(
-        t("invalid",{number:invalid+1}),
+        {key:"invalid",ns:"screens.games.editor",values:{number:invalid+1}},
       );
       return;
     }
     if (existing && drafts.length !== 1) {
-      setError(t("single"));
+      setError({key:"single",ns:"screens.games.editor"});
       return;
     }
     for (const p of parsed) if (p.success) dispatch(saveGame(p.data));
@@ -167,7 +169,7 @@ export default function GameEditor({
             </div>
             <details>
               <summary>{t("raw")}</summary>
-              <pre className="ocr-text">{receipt.raw}</pre>
+              <pre className="ocr-text">{formatReceiptPreview(receipt.raw)}</pre>
             </details>
           </>
         )}
@@ -322,7 +324,7 @@ export default function GameEditor({
         </label>
         {error && (
           <p role="alert" className="error">
-            {error}
+            {formatMessage(error)}
           </p>
         )}
         <button className="primary wide" disabled={disabled} type="submit">

@@ -196,5 +196,15 @@
   "{{count}} trevos": "{{count}} clovers",
   "Sem acertos": "No matches",
   "Time do coração": "Favorite team",
-  "Mês de sorte": "Lucky month"
+  "Mês de sorte": "Lucky month",
+  "Linhas da tabela: {{count}}": "Table rows: {{count}}",
+  "loteria-backup.json": "lottery-backup.json",
+  "{{count}}º sorteio": "Draw {{count}}",
+  "Sena (6 acertos)": "Six matches",
+  "Quina (5 acertos)": "Five matches",
+  "Quadra (4 acertos)": "Four matches",
+  "Terno (3 acertos)": "Three matches",
+  "Duque (2 acertos)": "Two matches",
+  "{{count}} colunas": "{{count}} columns",
+  "e": "and"
 }

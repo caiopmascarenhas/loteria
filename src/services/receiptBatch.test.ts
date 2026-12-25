@@ -25,7 +25,7 @@ describe("importação em lote", () => {
     const read = vi.fn().mockRejectedValueOnce(new Error("PDF inválido"))
       .mockResolvedValueOnce("MEGA-SENA\nConcurso 3099\n01 02 03 04 05 06");
     const results = await readReceiptBatch([corrupt, pdf], "megasena", vi.fn(), read);
-    expect(results[0]).toMatchObject({ status: "error", message: "PDF inválido" });
+    expect(results[0]).toMatchObject({ status: "error", message: {key:"Não foi possível ler este arquivo."} });
     expect(nextReceipt(results, {})?.name).toBe(pdf.name);
   });
   it("não junta concursos diferentes dentro de um só comprovante", async () => {

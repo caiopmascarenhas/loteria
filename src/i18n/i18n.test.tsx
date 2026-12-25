@@ -7,11 +7,19 @@ import CleanupSettings from "../components/Cleanup/CleanupSettings";
 import { store } from "../app/store";
 import { formatDate } from "../domain/contests";
 import { money, translateAssessmentDetail } from "../domain/lotteries";
-import { formatPrizeDescription } from "./format";
+import { formatPrizeDescription, formatReceiptPreview } from "./format";
+import { formatMessage, LocalizedError, messageFromError } from "./messages";
+import { gameReport } from "../services/reportExport";
 import i18n from "./index";
 
 const catalogs = import.meta.glob<Record<string,string>>("../**/locales/*.json", {
   eager: true, import: "default",
+});
+const registrations = import.meta.glob<string>("../**/*.i18n.ts", {
+  eager: true, query: "?raw", import: "default",
+});
+const sourceFiles = import.meta.glob<string>(["../**/*.ts","../**/*.tsx","!../**/*.test.*","!../**/*.i18n.ts"], {
+  eager: true, query: "?raw", import: "default",
 });
 afterEach(async () => { await i18n.changeLanguage("pt-BR"); });
 
@@ -30,6 +38,50 @@ describe("complete localization", () => {
         }
       }
     }
+  });
+
+  it("registers every catalog without falling back and defines every literal translation call", () => {
+    for (const [path, resource] of Object.entries(catalogs)) {
+      const lang = path.split("/").at(-1)!.replace(".json","");
+      const dir = path.split("/locales/")[0];
+      const registration = Object.entries(registrations).find(([file])=>file.startsWith(dir+"/") && file.slice(dir.length+1).indexOf("/") === -1);
+      const ns = registration?.[1].match(/addResourceBundle\(lng,"([^"]+)"/)?.[1] ?? "translation";
+      expect(i18n.getResourceBundle(lang,ns),path).toEqual(resource);
+    }
+    for (const [path, source] of Object.entries(sourceFiles)) {
+      const ns = source.match(/useTranslation\("([^"]+)"\)/)?.[1] ?? source.match(/ns:"([^"]+)"/)?.[1] ?? "translation";
+      for (const [, call, key] of source.matchAll(/\b(t|translate)\("([^"]+)"/g)) {
+        for (const lang of ["pt-BR","en","es"]) {
+          const actualNs = call === "translate" ? "translation" : ns;
+          expect(i18n.getResource(lang,actualNs,key),path+" "+lang+" "+actualNs+" "+key).toBeTruthy();
+        }
+      }
+    }
+  });
+
+  it("keeps stored errors translatable after switching languages and hides dependency diagnostics", async () => {
+    await i18n.changeLanguage("pt-BR");
+    const error = new LocalizedError({key:"O arquivo deve ter até 15 MB."});
+    const fallback = {key:"Não foi possível ler este arquivo."};
+    const diagnostic = messageFromError(new Error("Unknown PDF library error"), fallback);
+    expect(formatMessage(error.localized)).toBe("O arquivo deve ter até 15 MB.");
+    await i18n.changeLanguage("en");
+    expect(formatMessage(error.localized)).toBe("The file must be no larger than 15 MB.");
+    expect(formatMessage(diagnostic)).toBe("Could not read this file.");
+    await i18n.changeLanguage("es");
+    expect(formatMessage(diagnostic)).toBe("No se pudo leer este archivo.");
+  });
+
+  it("translates generated OCR metadata and compound prize tiers without changing receipt data", async () => {
+    const raw = "MEGA-SENA\nLinhas da tabela: 2\nTotal da Compra: R$ 12,00";
+    await i18n.changeLanguage("en");
+    expect(formatReceiptPreview(raw)).toBe("MEGA-SENA\nTable rows: 2\nTotal da Compra: R$ 12,00");
+    expect(formatPrizeDescription("1º sorteio - 6 acertos e 2 trevos")).toBe("Draw 1 - 6 matches and 2 clovers");
+    expect(gameReport([],{},[]).name).toBe("Games");
+    await i18n.changeLanguage("es");
+    expect(formatReceiptPreview(raw)).toBe("MEGA-SENA\nFilas de la tabla: 2\nTotal da Compra: R$ 12,00");
+    expect(formatPrizeDescription("Quadra")).toBe("Cuatro aciertos");
+    expect(gameReport([],{},[]).name).toBe("Juegos");
   });
 
   it.each([

@@ -1,3 +1,4 @@
+import { LocalizedError, messageFromError, type LocalizedMessage } from "../i18n/messages";
 import { translate } from "../i18n/format";
 import type { Mode, Game } from "../domain/lotteries";
 import { parseReceipt, readReceipt } from "./receipt";
@@ -16,7 +17,7 @@ export type ReadyReceipt = ReceiptBase & {
 };
 export type FailedReceipt = ReceiptBase & {
   status: "error";
-  message: string;
+  message: LocalizedMessage;
 };
 export type ReceiptReview = ReadyReceipt | FailedReceipt;
 
@@ -31,7 +32,7 @@ export async function readReceiptBatch(
   signal?: AbortSignal,
 ): Promise<ReceiptReview[]> {
   if (files.length > MAX_RECEIPTS_PER_SELECTION)
-    throw new Error(translate("Selecione até {{count}} arquivos por vez.",{count:MAX_RECEIPTS_PER_SELECTION}));
+    throw new LocalizedError({key:"Selecione até {{count}} arquivos por vez.",values:{count:MAX_RECEIPTS_PER_SELECTION}});
   const results: ReceiptReview[] = [];
   for (const [index, file] of files.entries()) {
     if (signal?.aborted) break;
@@ -43,11 +44,11 @@ export async function readReceiptBatch(
       if (signal?.aborted) break;
       const parsed = parseReceipt(raw, preferred);
       if (parsed.ambiguous)
-        throw new Error(translate("O arquivo reúne concursos diferentes. Separe os comprovantes por concurso."));
+        throw new LocalizedError({key:"O arquivo reúne concursos diferentes. Separe os comprovantes por concurso."});
       results.push({ ...base, status: "ready", raw, parsed });
     } catch (error) {
       if (signal?.aborted) break;
-      results.push({ ...base, status: "error", message: error instanceof Error ? error.message : translate("Não foi possível ler este arquivo.") });
+      results.push({ ...base, status: "error", message: messageFromError(error,{key:"Não foi possível ler este arquivo."}) });
     }
   }
   return results;

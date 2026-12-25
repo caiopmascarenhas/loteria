@@ -157,7 +157,7 @@ export default function App() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = "loteria-backup.json";
+    a.download = t("loteria-backup.json");
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }

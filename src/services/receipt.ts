@@ -1,3 +1,4 @@
+import { LocalizedError } from "../i18n/messages";
 import { translate } from "../i18n/format";
 import { contestMode, modeKeys, modes, type Mode } from "../domain/lotteries";
 import type { PSM } from "tesseract.js";
@@ -8,7 +9,7 @@ export async function readReceipt(
   file: File,
   onProgress: (s: string) => void,
 ): Promise<string> {
-  if (file.size > 15 * 1024 * 1024) throw Error(translate("O arquivo deve ter até 15 MB."));
+  if (file.size > 15 * 1024 * 1024) throw new LocalizedError({key:"O arquivo deve ter até 15 MB."});
   const { createWorker } = await import("tesseract.js");
   let worker: Awaited<ReturnType<typeof createWorker>> | undefined;
   const ocr = async (source: HTMLCanvasElement, mode: PSM = "6" as PSM, digits = false) => {
@@ -34,7 +35,7 @@ export async function readReceipt(
       const task = pdfjs.getDocument({ data: await file.arrayBuffer() });
       const doc = await task.promise;
       try {
-        if (doc.numPages > 10) throw Error(translate("Use um PDF de até 10 páginas por importação."));
+        if (doc.numPages > 10) throw new LocalizedError({key:"Use um PDF de até 10 páginas por importação."});
         const pages: string[]=[];
         for(let i=1;i<=doc.numPages;i++) {
           onProgress(translate("Lendo página {{page}} de {{total}}",{page:i,total:doc.numPages}));
@@ -69,7 +70,7 @@ export async function readReceipt(
         return pages.join("\n");
       } finally { await task.destroy(); }
     }
-    if(!file.type.startsWith("image/")) throw Error(translate("Selecione uma imagem ou PDF."));
+    if(!file.type.startsWith("image/")) throw new LocalizedError({key:"Selecione uma imagem ou PDF."});
     const bitmap=await createImageBitmap(file);
     try { return await recognizeRaster(fromImage(bitmap),ocr); }
     finally {bitmap.close();}

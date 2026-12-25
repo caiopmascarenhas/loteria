@@ -73,7 +73,7 @@ export function ManualDraw({
             !isValidDraw(d.data) ||
             d.data.numbers.some((v) => v < m.first || v > m.range)
           ) {
-            setError(t("label1"));
+            setError("label1");
             return;
           }
           dispatch(saveDraw(d.data));
@@ -110,7 +110,7 @@ export function ManualDraw({
             onChange={(e) => setNumbers(e.target.value)}
           />
         </label>
-        {error && <p className="error">{error}</p>}
+        {error && <p className="error">{t(error)}</p>}
         <button className="primary">{t("label6")}</button>
       </form>
     </Modal>

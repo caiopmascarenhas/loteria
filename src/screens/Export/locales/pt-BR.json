@@ -20,5 +20,7 @@
   "error": "Falha ao exportar.",
   "busy": "Gerando arquivo…",
   "download": "Baixar relatório",
-  "count": "{{count}} registro(s) para exportar."
+  "count": "{{count}} registro(s) para exportar.",
+  "gamesFilename": "loteria-jogos",
+  "poolsFilename": "loteria-boloes"
 }

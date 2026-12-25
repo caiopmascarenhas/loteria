@@ -1,4 +1,4 @@
-import { translate } from "../i18n/format";
+import { formatMessage, type LocalizedMessage } from "../i18n/messages";
 import {useTranslation} from "react-i18next";
 import "../screens/Pools/Form/Form.i18n";
 import { useState } from "react";
@@ -31,7 +31,7 @@ export default function PoolForm({
   const [participants, setParticipants] = useState<Participant[]>(
     pool?.participants ?? [],
   );
-  const [error, setError] = useState("");
+  const [error, setError] = useState<LocalizedMessage | null>(null);
   const total = participants.reduce((s, p) => s + p.shares, 0);
   const update = (id: string, patch: Partial<Participant>) =>
     setParticipants((ps) =>
@@ -53,7 +53,7 @@ export default function PoolForm({
           });
           if (!parsed.success) {
             const issue = parsed.error.issues[0];
-            setError(issue?.code === "custom" ? translate(issue.message) : t("label2"));
+            setError(issue?.code === "custom" ? {key:issue.message} : {key:"label2",ns:"screens.pools.form"});
             return;
           }
           dispatch(savePool(parsed.data));
@@ -174,7 +174,7 @@ export default function PoolForm({
         </label>
         {error && (
           <p role="alert" className="error">
-            {error}
+            {formatMessage(error)}
           </p>
         )}
         <button type="submit" className="primary wide">

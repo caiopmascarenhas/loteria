@@ -1,3 +1,4 @@
+import { formatMessage, messageFromError, type LocalizedMessage } from "../i18n/messages";
 import {useTranslation} from "react-i18next";
 import "../screens/Games/ImportReceipt/ImportReceipt.i18n";
 import { useEffect, useRef, useState } from "react";
@@ -25,7 +26,7 @@ export default function GameForm({ existing, initialPoolId, close }: {
   const [items, setItems] = useState<ReceiptReview[]>([]);
   const [completed, setCompleted] = useState<Record<string, ReviewStatus>>({});
   const [progress, setProgress] = useState("");
-  const [error, setError] = useState("");
+  const [error, setError] = useState<LocalizedMessage | null>(null);
   const processing = useRef<AbortController | null>(null);
   const preferredMode = useRef<Mode>("megasena");
   useEffect(() => () => processing.current?.abort(), []);
@@ -40,18 +41,18 @@ export default function GameForm({ existing, initialPoolId, close }: {
   async function importFiles(files: File[]) {
     if (!files.length || processing.current) return;
     if (files.length > MAX_RECEIPTS_PER_SELECTION) {
-      setError(t("limit",{count:MAX_RECEIPTS_PER_SELECTION}));
+      setError({key:"limit",ns:"screens.games.importReceipt",values:{count:MAX_RECEIPTS_PER_SELECTION}});
       return;
     }
     const controller = new AbortController();
     processing.current = controller;
-    setError("");
+    setError(null);
     setProgress(t("preparing",{count:files.length}));
     try {
       const reviewed = await readReceiptBatch(files, active?.parsed.mode ?? preferredMode.current, setProgress, undefined, controller.signal);
       if (!controller.signal.aborted) setItems(current => [...current, ...reviewed]);
     } catch (err) {
-      if (!controller.signal.aborted) setError(err instanceof Error ? err.message : t("error"));
+      if (!controller.signal.aborted) setError(messageFromError(err,{key:"error",ns:"screens.games.importReceipt"}));
     } finally {
       processing.current = null;
       if (!controller.signal.aborted) setProgress("");
@@ -93,7 +94,7 @@ export default function GameForm({ existing, initialPoolId, close }: {
           </div>
           <button type="button" className="secondary wide" disabled={busy || pending > 0} onClick={() => setExcel(true)}>{t("excel")}</button>
           {progress && <div className="notice receipt-progress" role="status"><ScanLine size={20} /><span>{progress}</span></div>}
-          {error && <p role="alert" className="error">{error}</p>}
+          {error && <p role="alert" className="error">{formatMessage(error)}</p>}
           {items.length > 0 && (
             <section className="receipt-queue" aria-label={t("imported")}>
               <div className="spread">
@@ -107,7 +108,7 @@ export default function GameForm({ existing, initialPoolId, close }: {
                     <span className="receipt-icon">{item.status === "error" ? <AlertCircle size={18} /> : completed[item.id] === "saved" ? <CheckCircle size={18} /> : <Clock size={18} />}</span>
                     <div>
                       <b>{item.name}</b>
-                      {item.status === "error" ? <small className="error">{item.message}</small> :
+                      {item.status === "error" ? <small className="error">{formatMessage(item.message)}</small> :
                         <small>{modes[item.parsed.mode].name} · {item.parsed.contest ? t("contest",{number:item.parsed.contest}) : t("confirmContest")} · {t("gameCount",{count:item.parsed.rows.length})}</small>}
                     </div>
                     <span className={"status " + (completed[item.id] === "saved" ? "won" : item.status === "error" || active?.id === item.id ? "pending" : "")}>

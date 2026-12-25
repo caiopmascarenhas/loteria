@@ -20,5 +20,7 @@
   "error": "Error al exportar.",
   "busy": "Generando archivo…",
   "download": "Descargar informe",
-  "count": "{{count}} registro(s) para exportar."
+  "count": "{{count}} registro(s) para exportar.",
+  "gamesFilename": "loteria-juegos",
+  "poolsFilename": "loteria-grupos"
 }

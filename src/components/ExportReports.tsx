@@ -30,6 +30,6 @@ export default function ExportReports({ kind, ids, close }: {kind:"games"|"pools
  <label>{t("format")}<Select value={format} onChange={e=>setFormat(e.target.value==="pdf"?"pdf":"xlsx")}><option value="xlsx">Excel (.xlsx)</option><option value="pdf">PDF (.pdf)</option></Select></label>
  <p>{t("count",{count})} {kind==="pools"?t("poolInfo"):""}</p>
  {busy&&<ResultSkeleton/>}{error&&<p className="error" role="alert">{t(error)}</p>}
- <button className="primary wide" disabled={busy||!count||!!(from&&to&&from>to)} onClick={async()=>{setBusy(true);setError("");try{await exportReports(kind==="games"?[gameReport(selectedGames,v.draws,pools)]:poolReports(selectedPools,games,v.draws),format,"loteria-"+kind);close();}catch{setError("error");}finally{setBusy(false);}}}>{busy?t("busy"):t("download")}</button>
+ <button className="primary wide" disabled={busy||!count||!!(from&&to&&from>to)} onClick={async()=>{setBusy(true);setError("");try{await exportReports(kind==="games"?[gameReport(selectedGames,v.draws,pools)]:poolReports(selectedPools,games,v.draws),format,t(kind==="games"?"gamesFilename":"poolsFilename"));close();}catch{setError("error");}finally{setBusy(false);}}}>{busy?t("busy"):t("download")}</button>
  </div></Modal>;
 }

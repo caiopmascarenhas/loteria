@@ -196,5 +196,15 @@
   "{{count}} trevos": "{{count}} trevos",
   "Sem acertos": "Sem acertos",
   "Time do coração": "Time do coração",
-  "Mês de sorte": "Mês de sorte"
+  "Mês de sorte": "Mês de sorte",
+  "Linhas da tabela: {{count}}": "Linhas da tabela: {{count}}",
+  "loteria-backup.json": "loteria-backup.json",
+  "{{count}}º sorteio": "{{count}}º sorteio",
+  "Sena (6 acertos)": "Sena (6 acertos)",
+  "Quina (5 acertos)": "Quina (5 acertos)",
+  "Quadra (4 acertos)": "Quadra (4 acertos)",
+  "Terno (3 acertos)": "Terno (3 acertos)",
+  "Duque (2 acertos)": "Duque (2 acertos)",
+  "{{count}} colunas": "{{count}} colunas",
+  "e": "e"
 }

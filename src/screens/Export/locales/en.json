@@ -20,5 +20,7 @@
   "error": "Export failed.",
   "busy": "Generating file…",
   "download": "Download report",
-  "count": "{{count}} record(s) to export."
+  "count": "{{count}} record(s) to export.",
+  "gamesFilename": "lottery-games",
+  "poolsFilename": "lottery-pools"
 }

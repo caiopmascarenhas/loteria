@@ -8,7 +8,20 @@ export const translate = (key: string, values?: Record<string, unknown>) =>
 /** The API uses Portuguese tier descriptions; keep originals for prize calculations. */
 export function formatPrizeDescription(description: string): string {
   if (displayLocale() === "pt-BR") return description;
+  const namedTiers = new Map([
+    ["sena", "Sena (6 acertos)"],
+    ["quina", "Quina (5 acertos)"],
+    ["quadra", "Quadra (4 acertos)"],
+    ["terno", "Terno (3 acertos)"],
+    ["duque", "Duque (2 acertos)"],
+  ]);
+  const namedTier = namedTiers.get(description.trim().toLowerCase());
+  if (namedTier) return translate(namedTier);
   return description
+    .replace(/\b(\d+)\s*[º°ª]\s*sorteio\b/gi, (_, count) =>
+      translate("{{count}}º sorteio", { count: Number(count) }))
+    .replace(/\b(\d+)\s*colunas?\b/gi, (_, count) =>
+      translate("{{count}} colunas", { count: Number(count) }))
     .replace(/\b(\d+)\s*(?:acertos?|pontos?)\b/gi, (_, count) =>
       translate("{{count}} acertos", { count: Number(count) }))
     .replace(/\b(\d+)\s*trevos?\b/gi, (_, count) =>
@@ -19,5 +32,12 @@ export function formatPrizeDescription(description: string): string {
       translate("Prêmio {{count}}", { count: Number(count) }))
     .replace(/\bsem acertos\b/gi, () => translate("Sem acertos"))
     .replace(/\btime do coração\b/gi, () => translate("Time do coração"))
-    .replace(/\bmês de sorte\b/gi, () => translate("Mês de sorte"));
+    .replace(/\bm[eê]s (?:de|da) sorte\b/gi, () => translate("Mês de sorte"))
+    .replace(/\s+e\s+/gi, () => " " + translate("e") + " ");
+}
+
+/** Only translate metadata inserted by our OCR pipeline, not the receipt text. */
+export function formatReceiptPreview(raw: string): string {
+  return raw.replace(/^Linhas da tabela:[ \t]*(\d+)[ \t]*\r?$/gm, (_, count) =>
+    translate("Linhas da tabela: {{count}}", { count: Number(count) }));
 }
