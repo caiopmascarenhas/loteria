@@ -38,7 +38,7 @@ export async function readExcel(files: File[]): Promise<ExcelRow[]> {
           if (row.every(v => String(v ?? "").trim() === "")) continue;
           const id = crypto.randomUUID(), label = file.name + " / " + name + " / linha " + (i + 2);
           const modeText = normalize(get(row, "modalidade", "tipo", "mode"));
-          const mode = modeKeys.find(k => normalize(k) === modeText || normalize(modes[k].name) === modeText);
+          const mode = modeText === "megadavirada" ? "megasena" : modeKeys.find(k => normalize(k) === modeText || normalize(modes[k].name) === modeText);
           const raw = String(get(row, "dezenas", "numeros") ?? "").trim();
           const cost = String(get(row, "valor", "valorporjogo") ?? "").trim().replace(/^R\$\s*/, "");
           const date = String(get(row, "datadacompra", "data") ?? "").trim().replace(/^(\d{2})\/(\d{2})\/(\d{4})$/, "$3-$2-$1");
