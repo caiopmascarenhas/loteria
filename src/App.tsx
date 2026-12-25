@@ -1,3 +1,4 @@
+import Home from "./screens/Home/Home";
 import { Preferences, usePreferences } from "./components/Preferences";
 import { Select } from "./components/Pickers";
 import ExportReports from "./components/ExportReports";
@@ -11,7 +12,6 @@ import {
   Settings,
   Plus,
   ShieldCheck,
-  ArrowUpRight,
   ArrowDownToLine,
   Upload,
   Search,
@@ -354,97 +354,7 @@ export default function App() {
               </button>
             </div>
           )}
-          {page === "home" && (
-            <>
-              <section className="hero">
-                <div>
-                  <div className="hero-kicker">
-                    <span /> MEUS JOGOS
-                  </div>
-                  <h1>
-                    Seus jogos,
-                    <br />
-                    tudo em um só lugar.
-                  </h1>
-                  <p>
-                    Registre seus comprovantes, consulte resultados e organize
-                    seu histórico de premiações.
-                  </p>
-                  <div className="hero-buttons">
-                    <button className="lime" onClick={() => setForm(true)}>
-                      <Plus size={20} /> Registrar comprovante
-                    </button>
-                    <button
-                      className="ghost-light"
-                      onClick={() => go("results")}
-                    >
-                      Ver resultados <ArrowUpRight size={17} />
-                    </button>
-                  </div>
-                </div>
-                <div className="hero-art" aria-hidden="true">
-                  <div className="ticket-art">
-                    <TicketCheck size={52} />
-                    <div className="ticket-lines">
-                      <i />
-                      <i />
-                      <i />
-                    </div>
-                    <div className="ticket-dots">
-                      <i />
-                      <i />
-                      <i />
-                    </div>
-                  </div>
-                  <div className="art-orbit" />
-                </div>
-              </section>
-              <div className="stats">
-                {stats.map((s) => (
-                  <article className="stat" key={s.label}>
-                    <div className="spread">
-                      <span>{s.label}</span>
-                      <span className="stat-icon">
-                        <s.icon size={19} />
-                      </span>
-                    </div>
-                    <strong>{s.value}</strong>
-                    <small>{s.small}</small>
-                  </article>
-                ))}
-              </div>
-              <section className="section">
-                <div className="spread">
-                  <div>
-                    <h2>Jogos recentes</h2>
-                    <p>Seus últimos registros</p>
-                  </div>
-                  <button className="text-btn" onClick={() => go("games")}>
-                    Ver todos <ArrowUpRight size={16} />
-                  </button>
-                </div>
-                {games.length ? (
-                  <div className="game-grid">
-                    {records.slice(0, 4).map(renderGame)}
-                  </div>
-                ) : (
-                  <div className="empty panel">
-                    <div className="empty-icon">
-                      <Ticket size={30} />
-                    </div>
-                    <h3>Nenhum jogo registrado</h3>
-                    <p>
-                      Adicione um comprovante que você já possui para começar
-                      seu histórico.
-                    </p>
-                    <button className="secondary" onClick={() => setForm(true)}>
-                      <Plus size={18} /> Adicionar jogo
-                    </button>
-                  </div>
-                )}
-              </section>
-            </>
-          )}
+          {page === "home" && <Home hasGames={!!games.length} recentGames={records.slice(0,4).map(renderGame)} stats={stats} onCreate={()=>setForm(true)} onResults={()=>go("results")} onGames={()=>go("games")}/>}
           {(page === "games" || page === "prizes") && (
             <>
               <div className="page-head">
