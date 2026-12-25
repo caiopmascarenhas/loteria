@@ -1,0 +1,23 @@
+{
+  "label0": "Editar bolão",
+  "label1": "Registrar bolão",
+  "label2": "Confira os campos.",
+  "label3": "Organize um bolão já adquirido e registre a distribuição das cotas do comprovante.",
+  "label4": "Nome do bolão",
+  "label5": "Identificação do bolão",
+  "label6": "Total de cotas do comprovante",
+  "label7": "Ex.: 10",
+  "label8": "Inclua todas as cotas, mesmo as pertencentes a pessoas não cadastradas.",
+  "label9": "Participantes",
+  "label10": "Participante",
+  "label11": "Remover participante ",
+  "label12": "Nome",
+  "label13": "Nome ou apelido",
+  "label14": "Cotas",
+  "label15": "Contribuição já recebida",
+  "label16": "Adicionar participante",
+  "label17": "Observação",
+  "label18": "Referência do comprovante, observações…",
+  "label19": "Salvar bolão",
+  "shareCount": "{{total}} de {{shares}} cotas"
+}
