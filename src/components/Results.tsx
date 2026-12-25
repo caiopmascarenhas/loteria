@@ -135,7 +135,7 @@ function DrawCard({ d }: { d: Draw }) {
       </div>
       {d.nextPrize > 0 && (
         <p>
-          Estimativa divulgada: <b>{money(d.nextPrize)}</b>
+          Estimativa do próximo concurso {d.nextContest ?? "—"}: <b>{money(d.nextPrize)}</b>
         </p>
       )}
       {d.prizes.length > 0 && (
