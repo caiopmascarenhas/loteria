@@ -1,3 +1,4 @@
+import { Select } from "./components/Pickers";
 import ExportReports from "./components/ExportReports";
 import { formatDate } from "./domain/contests";
 import { useState, useMemo } from "react";
@@ -485,7 +486,7 @@ export default function App() {
                     }}
                   />
                 </label>
-                <select
+                <Select
                   aria-label="Modalidade"
                   value={modeFilter}
                   onChange={(e) => {
@@ -499,9 +500,9 @@ export default function App() {
                       {modes[k].name}
                     </option>
                   ))}
-                </select>
+                </Select>
                 {page === "games" && (
-                  <select
+                  <Select
                     aria-label="Status"
                     value={filter}
                     onChange={(e) => {
@@ -515,7 +516,7 @@ export default function App() {
                         {l}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 )}
               </div>
               {sync && <LoadingHint label="Consultando resultados dos seus jogos…"/>}
@@ -686,7 +687,7 @@ export default function App() {
             </p>
             <label>
               Status
-              <select
+              <Select
                 value={manualStatus}
                 onChange={(e) =>
                   setManualStatus(e.target.value as "won" | "lost")
@@ -694,7 +695,7 @@ export default function App() {
               >
                 <option value="won">Premiado</option>
                 <option value="lost">Não premiado</option>
-              </select>
+              </Select>
             </label>
             {manualStatus === "won" && (
               <label>
