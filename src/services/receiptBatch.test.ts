@@ -13,7 +13,7 @@ describe("importação em lote", () => {
     const results = await readReceiptBatch([pdf, image], "megasena", vi.fn(), read);
     expect(read.mock.calls.map(args => args[0])).toEqual([pdf, image]);
     expect(results).toMatchObject([
-      { name: "primeiro.PDF", source: "pdf", status: "ready", parsed: { mode: "megadavirada", contest: "3100", rows: ["1 2 3 4 5 6","7 8 9 10 11 12"] } },
+      { name: "primeiro.PDF", source: "pdf", status: "ready", parsed: { mode: "megasena", contest: "3100", rows: ["1 2 3 4 5 6","7 8 9 10 11 12"] } },
       { name: "segundo.png", source: "image", status: "ready", parsed: { mode: "lotofacil", contest: "4000" } },
     ]);
     expect(results[0].id).not.toBe(results[1].id);
