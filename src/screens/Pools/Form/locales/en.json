@@ -1,0 +1,23 @@
+{
+  "label0": "Edit pool",
+  "label1": "Register pool",
+  "label2": "Check the fields.",
+  "label3": "Organize an existing lottery pool and record its share allocation.",
+  "label4": "Pool name",
+  "label5": "Pool identifier",
+  "label6": "Total shares on receipt",
+  "label7": "E.g. 10",
+  "label8": "Include all shares, even those belonging to unregistered participants.",
+  "label9": "Participants",
+  "label10": "Participant",
+  "label11": "Remove participant ",
+  "label12": "Name",
+  "label13": "Name or nickname",
+  "label14": "Shares",
+  "label15": "Contribution received",
+  "label16": "Add participant",
+  "label17": "Note",
+  "label18": "Receipt reference, notes…",
+  "label19": "Save pool",
+  "shareCount": "{{total}} of {{shares}} shares"
+}
