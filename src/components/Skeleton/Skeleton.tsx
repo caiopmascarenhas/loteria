@@ -1,3 +1,5 @@
+import {useTranslation} from "react-i18next";
+import "./Skeleton.i18n";
 import type { CSSProperties } from "react";
 import "./skeleton.css";
 
@@ -9,7 +11,8 @@ export function Skeleton({ width = "100%", height = 14, round = false }: {
 }
 
 export function ResultSkeleton() {
-  return <article className="draw-card result-skeleton" role="status" aria-label="Carregando resultado" aria-busy="true">
+  const {t}=useTranslation("components.skeleton");
+  return <article className="draw-card result-skeleton" role="status" aria-label={t("loading")} aria-busy="true">
     <div className="spread"><Skeleton width={110} /><Skeleton width={90} /></div>
     <Skeleton width="55%" height={25} />
     <div className="balls">{Array.from({length:6},(_,i)=><Skeleton key={i} width={36} height={36} round />)}</div>
