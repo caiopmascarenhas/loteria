@@ -1,0 +1,16 @@
+{
+  "mode": "Modalidade",
+  "contest": "Concurso",
+  "numbers": "Dezenas",
+  "amount": "Valor",
+  "date": "Data da compra",
+  "note": "Observação",
+  "example": "Exemplo",
+  "games": "Jogos",
+  "filename": "modelo-jogos.xlsx",
+  "size": "Arquivo acima de 10 MB.",
+  "row": "linha {{number}}",
+  "invalid": "Confira modalidade, concurso, dezenas, valor e data.",
+  "limit": "Limite de 2.000 linhas por importação.",
+  "error": "Falha na leitura."
+}
