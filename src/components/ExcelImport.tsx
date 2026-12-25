@@ -1,3 +1,4 @@
+import { Select } from "./Pickers";
 import "./reportResponsive.css";
 import { useState } from "react";
 import { useAppDispatch, useAppSelector } from "../app/hooks";
@@ -36,10 +37,10 @@ export default function ExcelImport({ close, initialPoolId }: { close: () => voi
       {busy && <ResultSkeleton />}
       {error && <p className="error" role="alert">{error}</p>}
       <label>Bolão para os jogos selecionados
-        <select value={pool} disabled={busy} onChange={e => setPool(e.target.value)}>
+        <Select value={pool} disabled={busy} onChange={e => setPool(e.target.value)}>
           <option value="">Jogos individuais</option>
           {pools.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
-        </select>
+        </Select>
       </label>
       {!!rows.length && <p>{selected.length} selecionado(s) · {rows.filter(r => !r.game).length} inválido(s)</p>}
       {rows.map(r => <article key={r.id} className="game-card" style={{minWidth:0, overflowWrap:"anywhere"}}>
