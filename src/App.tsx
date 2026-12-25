@@ -67,7 +67,8 @@ const statusLabels = {
 export default function App() {
   const preferences = usePreferences();
   const {t} = preferences;
-  const nav = baseNav.map((n,i)=>({...n,label:t(n.label,["Overview","My games","Pools","Results","Prizes","Settings"][i],["Resumen","Mis juegos","Grupos","Resultados","Premios","Configuración"][i]),short:t(n.short,["Home","Games","Pools","Results","Prizes","Settings"][i],["Inicio","Juegos","Grupos","Resultados","Premios","Ajustes"][i])}));
+  const legacyNav=(pt:string,en:string,es:string)=>preferences.language==="en"?en:preferences.language==="es"?es:pt;
+  const nav = baseNav.map((n,i)=>({...n,label:legacyNav(n.label,["Overview","My games","Pools","Results","Prizes","Settings"][i],["Resumen","Mis juegos","Grupos","Resultados","Premios","Configuración"][i]),short:legacyNav(n.short,["Home","Games","Pools","Results","Prizes","Settings"][i],["Inicio","Juegos","Grupos","Resultados","Premios","Ajustes"][i])}));
   const [exportOpen, setExportOpen] = useState(false);
   const dispatch = useAppDispatch(),
     store = useAppStore();
@@ -335,7 +336,7 @@ export default function App() {
             </div>
           </div>
           <button className="primary" onClick={() => setForm(true)}>
-            <Plus size={20} /> <span>{t("Novo jogo","New game","Nuevo juego")}</span>
+            <Plus size={20} /> <span>{t("Novo jogo")}</span>
           </button>
         </header>
         <div className="content">
@@ -448,7 +449,7 @@ export default function App() {
             <>
               <div className="page-head">
                 <div>
-                  <h1>{page === "games" ? t("Meus jogos","My games","Mis juegos") : t("Premiações","Prizes","Premios")}</h1>
+                  <h1>{page === "games" ? t("Meus jogos") : t("Premiações")}</h1>
                   <p>
                     {page === "games"
                       ? "Organize e confira seus comprovantes."
@@ -461,15 +462,15 @@ export default function App() {
                   onClick={syncAll}
                 >
                   <RefreshCw size={18} className={sync ? "spin" : ""} />
-                  {sync ? t("Consultando…","Checking…","Consultando…") : t("Conferir resultados","Check results","Comprobar resultados")}
+                  {sync ? t("Consultando…") : t("Conferir resultados")}
                 </button>
-                <button className="secondary" onClick={() => setExportOpen(true)}><ArrowDownToLine size={18}/> {t("Exportar jogos","Export games","Exportar juegos")}</button></div>
+                <button className="secondary" onClick={() => setExportOpen(true)}><ArrowDownToLine size={18}/> {t("Exportar jogos")}</button></div>
               </div>
               {page === "prizes" && (
                 <div className="total-banner">
                   <Trophy size={26} />
                   <div>
-                    <small>{t("Prêmios conhecidos","Known prizes","Premios conocidos")}</small>
+                    <small>{t("Prêmios conhecidos")}</small>
                     <strong>{money(earned)}</strong>
                     <small>
                       {won.length} jogos premiados · valores pendentes não
@@ -568,13 +569,13 @@ export default function App() {
             <>
               <div className="page-head">
                 <div>
-                  <h1>{t("Configurações","Settings","Configuración")}</h1>
-                  <p>{t("Controle seus dados e sua privacidade.","Manage your data and privacy.","Controla tus datos y privacidad.")}</p>
+                  <h1>{t("Configurações")}</h1>
+                  <p>{t("Controle seus dados e sua privacidade.")}</p>
                 </div>
               </div>
               <Preferences {...preferences}/>
               <section className="panel settings">
-                <h2>{t("Backup dos dados","Data backup","Copia de seguridad")}</h2>
+                <h2>{t("Backup dos dados")}</h2>
                 <p>
                   Os registros são armazenados no navegador. Exporte
                   regularmente para evitar perdas ao limpar os dados do
@@ -594,7 +595,7 @@ export default function App() {
               </section>
               <CleanupSettings backup={backup} onDeleted={count=>setMessage(count + " jogo(s) excluído(s) do dispositivo.")}/>
               <section className="panel settings">
-                <h2>{t("Privacidade","Privacy","Privacidad")}</h2>
+                <h2>{t("Privacidade")}</h2>
                 <p>
                   A leitura de imagens e PDFs acontece no dispositivo. Os
                   serviços de resultados recebem apenas a modalidade e o
