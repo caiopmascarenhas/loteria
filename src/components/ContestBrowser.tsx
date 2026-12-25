@@ -1,3 +1,4 @@
+import { DateField } from "./Pickers";
 import { useState } from "react";
 import {
   ChevronLeft,
@@ -197,7 +198,7 @@ export default function ContestBrowser({
         .
       </small>
       <div className="form">
-        <label>Mês e ano do sorteio<input type="month" value={month} disabled={searching} onChange={e=>setMonth(e.target.value)}/></label>
+        <label>Mês e ano do sorteio<DateField type="month" value={month} disabled={searching} onChange={e=>setMonth(e.target.value)}/></label>
         <button type="button" className="secondary" disabled={!month||!latest||searching} onClick={()=>void searchMonth()}>Buscar concursos</button>
         <button type="button" className="text-btn" disabled={searching} onClick={()=>{setFound(null);setMonth("");setPage(1);setSearchError("");}}>Limpar período</button>
         {searching && <ContestSkeleton compact/>}
