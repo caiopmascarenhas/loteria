@@ -1,0 +1,9 @@
+{
+  "select": "Selecionar",
+  "option": "Selecione uma opção",
+  "month": "Selecionar mês e ano",
+  "date": "Selecionar data",
+  "previous": "Anterior",
+  "next": "Próximo",
+  "clear": "Limpar"
+}
