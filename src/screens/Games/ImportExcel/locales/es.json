@@ -1,0 +1,13 @@
+{
+  "title": "Importar hojas de Excel",
+  "hint": "Usa la plantilla. Cada fila representa un juego, con modalidad, sorteo, números, importe y fecha de compra.",
+  "template": "Descargar plantilla",
+  "select": "Seleccionar hojas",
+  "limit": "Selecciona hasta 20 archivos a la vez.",
+  "pool": "Grupo para los juegos seleccionados",
+  "individual": "Juegos individuales",
+  "error": "No se pudo completar la operación.",
+  "summary": "{{selected}} seleccionados · {{invalid}} inválidos",
+  "contest": "Sorteo {{number}}",
+  "save": "Guardar {{count}} juego(s)"
+}
