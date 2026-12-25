@@ -1,0 +1,23 @@
+{
+  "label0": "Editar grupo",
+  "label1": "Registrar grupo",
+  "label2": "Comprueba los campos.",
+  "label3": "Organiza un grupo ya adquirido y registra la distribución de participaciones.",
+  "label4": "Nombre del grupo",
+  "label5": "Identificación del grupo",
+  "label6": "Total de participaciones del comprobante",
+  "label7": "Ej.: 10",
+  "label8": "Incluye todas las participaciones, incluso las de personas no registradas.",
+  "label9": "Participantes",
+  "label10": "Participante",
+  "label11": "Eliminar participante ",
+  "label12": "Nombre",
+  "label13": "Nombre o apodo",
+  "label14": "Participaciones",
+  "label15": "Aportación recibida",
+  "label16": "Añadir participante",
+  "label17": "Observación",
+  "label18": "Referencia del comprobante, observaciones…",
+  "label19": "Guardar grupo",
+  "shareCount": "{{total}} de {{shares}} participaciones"
+}
