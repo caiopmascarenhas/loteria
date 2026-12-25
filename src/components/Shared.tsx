@@ -1,3 +1,5 @@
+import {useTranslation} from "react-i18next";
+import "./Shared/Shared.i18n";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { modes, num, type Mode } from "../domain/lotteries";
 export function Balls({
@@ -39,6 +41,7 @@ export function Pagination({
   size: number;
   onChange: (p: number) => void;
 }) {
+  const {t}=useTranslation("components.shared");
   const pages = Math.max(1, Math.ceil(total / size));
   return total > size ? (
     <div className="pagination">
@@ -46,18 +49,18 @@ export function Pagination({
         className="secondary"
         disabled={page <= 1}
         onClick={() => onChange(page - 1)}
-        aria-label="Anterior"
+        aria-label={t("previous")}
       >
         <ChevronLeft size={18} />
       </button>
       <span>
-        Página {page} de {pages}
+        {t("page",{page,pages})}
       </span>
       <button
         className="secondary"
         disabled={page >= pages}
         onClick={() => onChange(page + 1)}
-        aria-label="Próxima"
+        aria-label={t("next")}
       >
         <ChevronRight size={18} />
       </button>
