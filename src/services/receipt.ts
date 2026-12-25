@@ -1,3 +1,4 @@
+import { translate } from "../i18n/format";
 import { contestMode, modeKeys, modes, type Mode } from "../domain/lotteries";
 import type { PSM } from "tesseract.js";
 import workerPath from "tesseract.js/dist/worker.min.js?url";
@@ -7,7 +8,7 @@ export async function readReceipt(
   file: File,
   onProgress: (s: string) => void,
 ): Promise<string> {
-  if (file.size > 15 * 1024 * 1024) throw Error("O arquivo deve ter até 15 MB.");
+  if (file.size > 15 * 1024 * 1024) throw Error(translate("O arquivo deve ter até 15 MB."));
   const { createWorker } = await import("tesseract.js");
   let worker: Awaited<ReturnType<typeof createWorker>> | undefined;
   const ocr = async (source: HTMLCanvasElement, mode: PSM = "6" as PSM, digits = false) => {
@@ -16,7 +17,7 @@ export async function readReceipt(
       workerPath: absolute(workerPath), corePath: absolute(import.meta.env.BASE_URL+"ocr"),
       langPath: absolute(import.meta.env.BASE_URL + "ocr"),
       logger: (m) => onProgress(m.status === "recognizing text"
-        ? "Lendo texto… " + Math.round(m.progress * 100) + "%" : "Preparando reconhecimento…"),
+        ? translate("Lendo texto… {{percent}}%",{percent:Math.round(m.progress*100)}) : translate("Preparando reconhecimento…")),
     });
     await worker.setParameters({
       tessedit_pageseg_mode: mode,
@@ -33,10 +34,10 @@ export async function readReceipt(
       const task = pdfjs.getDocument({ data: await file.arrayBuffer() });
       const doc = await task.promise;
       try {
-        if (doc.numPages > 10) throw Error("Use um PDF de até 10 páginas por importação.");
+        if (doc.numPages > 10) throw Error(translate("Use um PDF de até 10 páginas por importação."));
         const pages: string[]=[];
         for(let i=1;i<=doc.numPages;i++) {
-          onProgress("Lendo página " + i + " de " + doc.numPages);
+          onProgress(translate("Lendo página {{page}} de {{total}}",{page:i,total:doc.numPages}));
           const page=await doc.getPage(i);
           const content=await page.getTextContent();
           const text=content.items.map(item=>"str" in item ? item.str+(item.hasEOL?"\n":" ") : "").join("");
@@ -68,7 +69,7 @@ export async function readReceipt(
         return pages.join("\n");
       } finally { await task.destroy(); }
     }
-    if(!file.type.startsWith("image/")) throw Error("Selecione uma imagem ou PDF.");
+    if(!file.type.startsWith("image/")) throw Error(translate("Selecione uma imagem ou PDF."));
     const bitmap=await createImageBitmap(file);
     try { return await recognizeRaster(fromImage(bitmap),ocr); }
     finally {bitmap.close();}

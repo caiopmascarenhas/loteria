@@ -1,3 +1,4 @@
+import { translate } from "../i18n/format";
 import type { Mode, Game } from "../domain/lotteries";
 import { parseReceipt, readReceipt } from "./receipt";
 
@@ -30,23 +31,23 @@ export async function readReceiptBatch(
   signal?: AbortSignal,
 ): Promise<ReceiptReview[]> {
   if (files.length > MAX_RECEIPTS_PER_SELECTION)
-    throw new Error("Selecione até " + MAX_RECEIPTS_PER_SELECTION + " arquivos por vez.");
+    throw new Error(translate("Selecione até {{count}} arquivos por vez.",{count:MAX_RECEIPTS_PER_SELECTION}));
   const results: ReceiptReview[] = [];
   for (const [index, file] of files.entries()) {
     if (signal?.aborted) break;
     const base = { id: crypto.randomUUID(), name: file.name, source: receiptSource(file) };
-    const prefix = "Arquivo " + (index + 1) + " de " + files.length + " · " + file.name + ": ";
+    const prefix = translate("Arquivo {{index}} de {{total}} · {{name}}:",{index:index+1,total:files.length,name:file.name}) + " ";
     try {
-      onProgress(prefix + "Preparando…");
+      onProgress(prefix + translate("Preparando…"));
       const raw = await reader(file, message => { if (!signal?.aborted) onProgress(prefix + message); });
       if (signal?.aborted) break;
       const parsed = parseReceipt(raw, preferred);
       if (parsed.ambiguous)
-        throw new Error("O arquivo reúne concursos diferentes. Separe os comprovantes por concurso.");
+        throw new Error(translate("O arquivo reúne concursos diferentes. Separe os comprovantes por concurso."));
       results.push({ ...base, status: "ready", raw, parsed });
     } catch (error) {
       if (signal?.aborted) break;
-      results.push({ ...base, status: "error", message: error instanceof Error ? error.message : "Não foi possível ler este arquivo." });
+      results.push({ ...base, status: "error", message: error instanceof Error ? error.message : translate("Não foi possível ler este arquivo.") });
     }
   }
   return results;

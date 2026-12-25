@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import ExportReports from "./ExportReports";
 import { useMemo, useState } from "react";
 import {
@@ -22,7 +23,7 @@ import {
   savePool,
 } from "../features/vault";
 import { summarizePool, type Pool } from "../domain/pools";
-import { key, money, type Game } from "../domain/lotteries";
+import { key, money, translateAssessmentDetail, type Game } from "../domain/lotteries";
 import { formatDate } from "../domain/contests";
 import { lotteryApi } from "../services/lotteryApi";
 import { Balls, ModeTag, Modal, Pagination } from "./Shared";
@@ -44,6 +45,7 @@ const resultLabels = {
 };
 
 export default function Pools({ onRegister, onEditGame, onReviewGame }: Props) {
+  const {t,i18n}=useTranslation();
   const [exportOpen, setExportOpen] = useState(false);
   const dispatch = useAppDispatch();
   const v = useAppSelector((s) => s.vault);
@@ -58,7 +60,7 @@ export default function Pools({ onRegister, onEditGame, onReviewGame }: Props) {
   const [gamePage, setGamePage] = useState(1);
   const [participantPage, setParticipantPage] = useState(1);
   const [refreshing, setRefreshing] = useState(false);
-  const [message, setMessage] = useState("");
+  const [message, setMessage] = useState<{key:string;count:number}[]>([]);
   const pool = selected ? v.pools.entities[selected] : undefined;
   const stats = pool ? summarizePool(pool, games, v.draws) : undefined;
   const filtered = pools.filter(
@@ -73,12 +75,12 @@ export default function Pools({ onRegister, onEditGame, onReviewGame }: Props) {
     setSelected(id);
     setGamePage(1);
     setParticipantPage(1);
-    setMessage("");
+    setMessage([]);
   };
   const sync = async () => {
     if (!stats) return;
     setRefreshing(true);
-    setMessage("");
+    setMessage([]);
     let updated = 0,
       unavailable = 0;
     const seen = new Set<string>();
@@ -102,13 +104,10 @@ export default function Pools({ onRegister, onEditGame, onReviewGame }: Props) {
       }
     }
     setRefreshing(false);
-    setMessage(
-      updated +
-        " concurso(s) atualizado(s)." +
-        (unavailable
-          ? " " + unavailable + " concurso(s) ainda sem resultado disponível."
-          : ""),
-    );
+    setMessage([
+      {key:"{{count}} concurso(s) atualizado(s).",count:updated},
+      ...(unavailable ? [{key:"{{count}} concurso(s) ainda sem resultado disponível.",count:unavailable}] : []),
+    ]);
   };
   return (
     <>
@@ -116,19 +115,19 @@ export default function Pools({ onRegister, onEditGame, onReviewGame }: Props) {
         <>
           <div className="page-head">
             <div>
-              <h1>Meus bolões</h1>
-              <p>Comprovantes em grupo, participantes e rateio por cota.</p>
+              <h1>{t("Meus bolões")}</h1>
+              <p>{t("Comprovantes em grupo, participantes e rateio por cota.")}</p>
             </div>
             <button className="primary" onClick={() => setEdit(true)}>
-              <Plus size={19} /> Registrar bolão
+              <Plus size={19} />{" "}{t("Registrar bolão")}
             </button>
           </div>
-          <button className="secondary" onClick={()=>setExportOpen(true)}>Exportar bolões</button>
+          <button className="secondary" onClick={()=>setExportOpen(true)}>{t("Exportar bolões")}</button>
           {pools.length > 0 && (
             <div className="pool-overview">
               <article className="stat">
                 <div className="spread">
-                  <span>Bolões registrados</span>
+                  <span>{t("Bolões registrados")}</span>
                   <span className="stat-icon">
                     <Users size={19} />
                   </span>
@@ -137,7 +136,7 @@ export default function Pools({ onRegister, onEditGame, onReviewGame }: Props) {
               </article>
               <article className="stat">
                 <div className="spread">
-                  <span>Registros de participantes</span>
+                  <span>{t("Registros de participantes")}</span>
                   <span className="stat-icon">
                     <Users size={19} />
                   </span>
@@ -148,7 +147,7 @@ export default function Pools({ onRegister, onEditGame, onReviewGame }: Props) {
               </article>
               <article className="stat">
                 <div className="spread">
-                  <span>Jogos vinculados</span>
+                  <span>{t("Jogos vinculados")}</span>
                   <span className="stat-icon">
                     <TicketCheck size={19} />
                   </span>
@@ -167,7 +166,7 @@ export default function Pools({ onRegister, onEditGame, onReviewGame }: Props) {
               <label>
                 <Search size={17} />
                 <input
-                  placeholder="Buscar bolão ou participante"
+                  placeholder={t("Buscar bolão ou participante")}
                   value={search}
                   onChange={(e) => {
                     setSearch(e.target.value);
@@ -197,16 +196,15 @@ export default function Pools({ onRegister, onEditGame, onReviewGame }: Props) {
                         }
                       >
                         {a.completed
-                          ? "Conferido"
+                          ? t("Conferido")
                           : a.linked.length
-                            ? "A conferir"
-                            : "Sem jogos"}
+                            ? t("A conferir")
+                            : t("Sem jogos")}
                       </span>
                     </div>
                     <h2>{p.name}</h2>
                     <p>
-                      {p.participants.length} participante(s) ·{" "}
-                      {a.linked.length} jogo(s)
+                      {t("{{count}} participante(s) · {{games}} jogo(s)",{count:p.participants.length,games:a.linked.length})}
                     </p>
                     <div className="pool-progress">
                       <span
@@ -216,11 +214,11 @@ export default function Pools({ onRegister, onEditGame, onReviewGame }: Props) {
                       />
                     </div>
                     <small>
-                      {a.assigned} de {p.totalShares} cotas registradas
+                      {t("{{assigned}} de {{total}} cotas registradas",{assigned:a.assigned,total:p.totalShares})}
                     </small>
                     <div className="pool-card-bottom">
                       <span>
-                        <small>Prêmios conhecidos</small>
+                        <small>{t("Prêmios conhecidos")}</small>
                         <b>{cash(a.knownPrize)}</b>
                       </span>
                       <ChevronRight size={20} />
@@ -236,17 +234,17 @@ export default function Pools({ onRegister, onEditGame, onReviewGame }: Props) {
               </div>
               <h3>
                 {pools.length
-                  ? "Nenhum bolão encontrado"
-                  : "Nenhum bolão registrado"}
+                  ? t("Nenhum bolão encontrado")
+                  : t("Nenhum bolão registrado")}
               </h3>
               <p>
                 {pools.length
-                  ? "Experimente outra busca."
-                  : "Registre um comprovante coletivo que você já possui e organize as cotas dos participantes."}
+                  ? t("Experimente outra busca.")
+                  : t("Registre um comprovante coletivo que você já possui e organize as cotas dos participantes.")}
               </p>
               {!pools.length && (
                 <button className="secondary" onClick={() => setEdit(true)}>
-                  <Plus size={18} /> Registrar bolão
+                  <Plus size={18} />{" "}{t("Registrar bolão")}
                 </button>
               )}
             </div>
@@ -264,45 +262,44 @@ export default function Pools({ onRegister, onEditGame, onReviewGame }: Props) {
             className="text-btn pool-back"
             onClick={() => setSelected(null)}
           >
-            <ArrowLeft size={17} /> Voltar aos bolões
+            <ArrowLeft size={17} />{" "}{t("Voltar aos bolões")}
           </button>
           <div className="page-head">
             <div>
               <h1>{pool.name}</h1>
               <p>
-                {pool.participants.length} participante(s) · {pool.totalShares}{" "}
-                cotas no total
+                {t("{{count}} participante(s) · {{shares}} cotas no total",{count:pool.participants.length,shares:pool.totalShares})}
               </p>
             </div>
             <div className="pool-actions">
               <button className="secondary" onClick={() => setEdit(pool)}>
-                <Pencil size={17} /> Editar
+                <Pencil size={17} />{" "}{t("Editar")}
               </button>
               <button
                 className="secondary"
-                aria-label="Excluir bolão"
+                aria-label={t("Excluir bolão")}
                 onClick={() => setRemove(pool)}
               >
                 <Trash2 size={17} />
               </button>
             </div>
           </div>
-          <button className="secondary" onClick={()=>setExportOpen(true)}>Exportar bolão</button>
+          <button className="secondary" onClick={()=>setExportOpen(true)}>{t("Exportar bolão")}</button>
           {pool.note && <p className="pool-note">{pool.note}</p>}
           <div className="pool-overview">
             <article className="stat">
               <div className="spread">
-                <span>Valor dos comprovantes</span>
+                <span>{t("Valor dos comprovantes")}</span>
                 <span className="stat-icon">
                   <Wallet size={19} />
                 </span>
               </div>
               <strong>{cash(stats.totalCost)}</strong>
-              <small>Valor integral do bolão</small>
+              <small>{t("Valor integral do bolão")}</small>
             </article>
             <article className="stat">
               <div className="spread">
-                <span>Prêmio conhecido</span>
+                <span>{t("Prêmio conhecido")}</span>
                 <span className="stat-icon">
                   <Trophy size={19} />
                 </span>
@@ -310,13 +307,13 @@ export default function Pools({ onRegister, onEditGame, onReviewGame }: Props) {
               <strong>{cash(stats.knownPrize)}</strong>
               <small>
                 {stats.completed
-                  ? "Resultados conferidos"
-                  : "Valor parcial, sujeito a confirmação"}
+                  ? t("Resultados conferidos")
+                  : t("Valor parcial, sujeito a confirmação")}
               </small>
             </article>
             <article className="stat">
               <div className="spread">
-                <span>Cotas registradas</span>
+                <span>{t("Cotas registradas")}</span>
                 <span className="stat-icon">
                   <Users size={19} />
                 </span>
@@ -324,43 +321,41 @@ export default function Pools({ onRegister, onEditGame, onReviewGame }: Props) {
               <strong>
                 {stats.assigned}/{pool.totalShares}
               </strong>
-              <small>{stats.unassignedShares} não atribuída(s)</small>
+              <small>{t("{{count}} não atribuída(s)",{count:stats.unassignedShares})}</small>
             </article>
           </div>
           <div className="panel pool-participants">
             <div className="spread">
               <div>
-                <h2>Participantes e rateio</h2>
+                <h2>{t("Participantes e rateio")}</h2>
                 <p className="muted">
-                  Distribuição proporcional ao total de cotas.
+                  {t("Distribuição proporcional ao total de cotas.")}
                 </p>
               </div>
               <button className="secondary" onClick={() => setEdit(pool)}>
-                <Plus size={17} /> Participantes
+                <Plus size={17} />{" "}{t("Participantes")}
               </button>
             </div>
             {!stats.completed && (
               <div className="notice warning">
                 {stats.linked.length
-                  ? stats.open +
-                    " jogo(s) aguardando conferência. Os valores são parciais; não representam um rateio definitivo."
-                  : "Vincule comprovantes para obter o cálculo."}
+                  ? t("{{count}} jogo(s) aguardando conferência. Os valores são parciais; não representam um rateio definitivo.",{count:stats.open})
+                  : t("Vincule comprovantes para obter o cálculo.")}
               </div>
             )}
             {!!stats.unassignedShares && (
               <div className="notice">
-                As cotas não atribuídas permanecem separadas no rateio e não são
-                distribuídas entre os participantes cadastrados.
+                {t("As cotas não atribuídas permanecem separadas no rateio e não são distribuídas entre os participantes cadastrados.")}
               </div>
             )}
             {pool.participants.length > 0 ? (
               <div className="participant-table">
                 <div className="participant-table-header">
-                  <span>Participante</span>
-                  <span>Cotas</span>
-                  <span>Contribuição calculada</span>
+                  <span>{t("Participante")}</span>
+                  <span>{t("Cotas")}</span>
+                  <span>{t("Contribuição calculada")}</span>
                   <span>
-                    {stats.completed ? "Prêmio calculado" : "Prêmio conhecido"}
+                    {stats.completed ? t("Prêmio calculado") : t("Prêmio conhecido")}
                   </span>
                 </div>
                 {pool.participants
@@ -407,37 +402,37 @@ export default function Pools({ onRegister, onEditGame, onReviewGame }: Props) {
                             }
                           >
                             {p.contributionPaid
-                              ? "Recebido ✓"
-                              : "Marcar recebido"}
+                              ? t("Recebido ✓")
+                              : t("Marcar recebido")}
                           </button>
                         </span>
                       </div>
-                      <span data-label="Cotas">
+                      <span data-label={t("Cotas")}>
                         {p.shares}
                         <small>
                           {((p.shares / pool.totalShares) * 100).toLocaleString(
-                            "pt-BR",
+                            i18n.resolvedLanguage,
                             { maximumFractionDigits: 2 },
                           )}
                           %
                         </small>
                       </span>
-                      <span data-label="Contribuição">
+                      <span data-label={t("Contribuição")}>
                         {cash(stats.contribution.byParticipant[p.id] ?? 0)}
                       </span>
-                      <strong data-label="Prêmio">
+                      <strong data-label={t("Prêmio")}>
                         {cash(stats.payout.byParticipant[p.id] ?? 0)}
                       </strong>
                     </div>
                   ))}
                 {stats.unassignedShares > 0 && (
                   <div className="participant-table-row unassigned-row">
-                    <div>Não atribuídas</div>
-                    <span data-label="Cotas">{stats.unassignedShares}</span>
-                    <span data-label="Contribuição">
+                    <div>{t("Não atribuídas")}</div>
+                    <span data-label={t("Cotas")}>{stats.unassignedShares}</span>
+                    <span data-label={t("Contribuição")}>
                       {cash(stats.contribution.unassigned)}
                     </span>
-                    <strong data-label="Prêmio">
+                    <strong data-label={t("Prêmio")}>
                       {cash(stats.payout.unassigned)}
                     </strong>
                   </div>
@@ -447,8 +442,7 @@ export default function Pools({ onRegister, onEditGame, onReviewGame }: Props) {
               <div className="empty">
                 <Users size={26} />
                 <p>
-                  Nenhum participante. Adicione os nomes e as cotas do
-                  comprovante.
+                  {t("Nenhum participante. Adicione os nomes e as cotas do comprovante.")}
                 </p>
               </div>
             )}
@@ -462,27 +456,24 @@ export default function Pools({ onRegister, onEditGame, onReviewGame }: Props) {
               onChange={setParticipantPage}
             />
             <small>
-              O cálculo usa centavos, distribui resíduos de arredondamento e
-              considera o prêmio integral dos jogos vinculados. Confirme o valor
-              indicado no comprovante oficial antes de efetuar qualquer
-              pagamento.
+              {t("O cálculo usa centavos, distribui resíduos de arredondamento e considera o prêmio integral dos jogos vinculados. Confirme o valor indicado no comprovante oficial antes de efetuar qualquer pagamento.")}
             </small>
           </div>
           <div className="section pool-games">
             <div className="spread">
               <div>
-                <h2>Jogos do bolão</h2>
-                <p>{stats.linked.length} comprovante(s) vinculado(s)</p>
+                <h2>{t("Jogos do bolão")}</h2>
+                <p>{t("{{count}} comprovante(s) vinculado(s)",{count:stats.linked.length})}</p>
               </div>
               <div className="pool-actions">
                 <button className="secondary" onClick={() => setLinks(true)}>
-                  <Link2 size={17} /> Vincular
+                  <Link2 size={17} />{" "}{t("Vincular")}
                 </button>
                 <button
                   className="secondary"
                   onClick={() => onRegister(pool.id)}
                 >
-                  <Plus size={17} /> Registrar jogo
+                  <Plus size={17} />{" "}{t("Registrar jogo")}
                 </button>
               </div>
             </div>
@@ -492,12 +483,12 @@ export default function Pools({ onRegister, onEditGame, onReviewGame }: Props) {
               onClick={sync}
             >
               <RefreshCw size={17} className={refreshing ? "spin" : ""} />
-              {refreshing ? "Consultando resultados…" : "Conferir resultados"}
+              {refreshing ? t("Consultando resultados…") : t("Conferir resultados")}
             </button>
-            {refreshing && <LoadingHint label="Consultando resultados do bolão…" />}
-            {message && (
+            {refreshing && <LoadingHint label={t("Consultando resultados do bolão…")} />}
+            {message.length > 0 && (
               <div role="status" className="notice">
-                {message}
+                {message.map(m=>t(m.key,{count:m.count})).join(" ")}
               </div>
             )}
             <div className="game-grid pool-game-grid">
@@ -520,13 +511,13 @@ export default function Pools({ onRegister, onEditGame, onReviewGame }: Props) {
                       <ModeTag mode={g.mode} />
                       {refreshing && a.status === "pending" && !v.draws[key(g.mode, g.contest)]
                         ? <Skeleton width={92} height={23} />
-                        : <span className={"status " + a.status}>{resultLabels[a.status]}</span>}
+                        : <span className={"status " + a.status}>{t(resultLabels[a.status])}</span>}
                     </div>
                     <div className="spread">
                       <div>
-                        <h3>Concurso {g.contest}</h3>
+                        <h3>{t("Concurso")}{" "}{g.contest}</h3>
                         <small>
-                          Sorteio:{" "}
+                          {t("Sorteio:")}{" "}
                           {formatDate(
                             v.draws[key(g.mode, g.contest)]?.date || g.drawDate,
                           )}{" "}
@@ -535,7 +526,7 @@ export default function Pools({ onRegister, onEditGame, onReviewGame }: Props) {
                       </div>
                       <button
                         className="icon-btn"
-                        aria-label="Editar jogo"
+                        aria-label={t("Editar jogo")}
                         onClick={() => onEditGame(g)}
                       >
                         <Pencil size={17} />
@@ -543,11 +534,11 @@ export default function Pools({ onRegister, onEditGame, onReviewGame }: Props) {
                     </div>
                     <Balls mode={g.mode} numbers={g.numbers} />
                     <div className="game-footer">
-                      {refreshing && a.status === "pending" && !v.draws[key(g.mode, g.contest)] ? <Skeleton width="55%" /> : <span>{a.detail}</span>}
+                      {refreshing && a.status === "pending" && !v.draws[key(g.mode, g.contest)] ? <Skeleton width="55%" /> : <span>{translateAssessmentDetail(a.detail)}</span>}
                       {a.status === "won" && (
                         <b>
                           {a.prize === null
-                            ? "Rateio a confirmar"
+                            ? t("Rateio a confirmar")
                             : money(a.prize)}
                         </b>
                       )}
@@ -559,7 +550,7 @@ export default function Pools({ onRegister, onEditGame, onReviewGame }: Props) {
                           className="text-btn"
                           onClick={() => onReviewGame(g)}
                         >
-                          Conferir manualmente
+                          {t("Conferir manualmente")}
                         </button>
                       )}
                     </div>
@@ -569,7 +560,7 @@ export default function Pools({ onRegister, onEditGame, onReviewGame }: Props) {
             {!stats.linked.length && (
               <div className="panel empty">
                 <TicketCheck size={28} />
-                <p>Nenhum jogo vinculado.</p>
+                <p>{t("Nenhum jogo vinculado.")}</p>
               </div>
             )}
             <Pagination
@@ -596,14 +587,13 @@ export default function Pools({ onRegister, onEditGame, onReviewGame }: Props) {
         <PoolLinks poolId={pool.id} close={() => setLinks(false)} />
       )}
       {remove && (
-        <Modal size="compact" title="Excluir bolão?" close={() => setRemove(null)}>
+        <Modal size="compact" title={t("Excluir bolão?")} close={() => setRemove(null)}>
           <p>
-            Os participantes e o rateio serão removidos. Os comprovantes
-            continuarão em Meus jogos, sem vínculo com este bolão.
+            {t("Os participantes e o rateio serão removidos. Os comprovantes continuarão em Meus jogos, sem vínculo com este bolão.")}
           </p>
           <div className="modal-actions">
             <button className="secondary" onClick={() => setRemove(null)}>
-              Cancelar
+              {t("Cancelar")}
             </button>
             <button
               className="danger"
@@ -613,7 +603,7 @@ export default function Pools({ onRegister, onEditGame, onReviewGame }: Props) {
                 setSelected(null);
               }}
             >
-              Excluir bolão
+              {t("Excluir bolão")}
             </button>
           </div>
         </Modal>

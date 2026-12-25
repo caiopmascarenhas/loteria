@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import { Search } from "lucide-react";
 import { useAppDispatch, useAppSelector } from "../app/hooks";
@@ -12,6 +13,7 @@ export default function PoolLinks({
   poolId: string;
   close: () => void;
 }) {
+  const {t}=useTranslation();
   const dispatch = useAppDispatch();
   const games = useAppSelector((s) => gameSelectors.selectAll(s.vault));
   const eligible = games.filter((g) => !g.poolId || g.poolId === poolId);
@@ -28,17 +30,16 @@ export default function PoolLinks({
   );
   const current = Math.min(page, Math.max(1, Math.ceil(filtered.length / 5)));
   return (
-    <Modal title="Vincular comprovantes" close={close}>
+    <Modal title={t("Vincular comprovantes")} close={close}>
       <div className="form">
         <p>
-          Selecione os jogos já registrados que pertencem ao mesmo bolão. Um
-          jogo não pode integrar dois bolões.
+          {t("Selecione os jogos já registrados que pertencem ao mesmo bolão. Um jogo não pode integrar dois bolões.")}
         </p>
         <label className="pool-search">
           <Search size={17} />
           <input
-            aria-label="Buscar jogos"
-            placeholder="Buscar concurso ou modalidade"
+            aria-label={t("Buscar jogos")}
+            placeholder={t("Buscar concurso ou modalidade")}
             value={search}
             onChange={(e) => {
               setSearch(e.target.value);
@@ -63,7 +64,7 @@ export default function PoolLinks({
               />
               <div>
                 <b>
-                  {modes[g.mode].name} · Concurso {g.contest}
+                  {modes[g.mode].name} · {t("Concurso")} {g.contest}
                 </b>
                 <small>{money(g.cost)}</small>
                 <Balls mode={g.mode} numbers={g.numbers} />
@@ -73,7 +74,7 @@ export default function PoolLinks({
         </div>
         {!filtered.length && (
           <p className="muted">
-            Nenhum comprovante disponível. Registre o jogo primeiro.
+            {t("Nenhum comprovante disponível. Registre o jogo primeiro.")}
           </p>
         )}
         <Pagination
@@ -89,7 +90,7 @@ export default function PoolLinks({
             close();
           }}
         >
-          Salvar vínculos ({selected.size})
+          {t("Salvar vínculos ({{count}})",{count:selected.size})}
         </button>
       </div>
     </Modal>

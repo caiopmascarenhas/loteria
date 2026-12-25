@@ -1,3 +1,4 @@
+import { translate } from "../i18n/format";
 import { z } from "zod";
 import { assess, key, type Draw, type Game } from "./lotteries";
 
@@ -49,13 +50,13 @@ export function allocateCents(
     !Number.isInteger(totalShares) ||
     totalShares < 1
   )
-    throw Error("Valor ou cotas inválidos.");
+    throw Error(translate("Valor ou cotas inválidos."));
   const assigned = participants.reduce((s, p) => s + p.shares, 0);
   if (
     assigned > totalShares ||
     participants.some((p) => !Number.isInteger(p.shares) || p.shares < 1)
   )
-    throw Error("Cotas inválidas.");
+    throw Error(translate("Cotas inválidas."));
   const groups = [
     ...participants.map((p) => ({ id: p.id, shares: p.shares })),
     ...(assigned < totalShares

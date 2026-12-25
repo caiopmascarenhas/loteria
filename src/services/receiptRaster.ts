@@ -1,3 +1,4 @@
+import { translate } from "../i18n/format";
 import type { PSM } from "tesseract.js";
 
 export type Raster = {
@@ -41,7 +42,7 @@ export function sliceRaster(raster: Raster, start: number, end: number): HTMLCan
   canvas.width = raster.width;
   canvas.height = Math.max(1, Math.min(raster.height, end) - start);
   const ctx = canvas.getContext("2d", { willReadFrequently: true });
-  if (!ctx) throw Error("Não foi possível preparar a imagem.");
+  if (!ctx) throw Error(translate("Não foi possível preparar a imagem."));
   ctx.fillStyle = "#fff"; ctx.fillRect(0,0,canvas.width,canvas.height);
   raster.draw(ctx, start, canvas.height);
   return canvas;

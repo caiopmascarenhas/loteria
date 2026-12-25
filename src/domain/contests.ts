@@ -1,3 +1,4 @@
+import { displayLocale, translate } from "../i18n/format";
 import type { Draw, Mode } from "./lotteries";
 
 export type ContestSelection = {
@@ -23,7 +24,7 @@ export function toDateInput(value?: string): string {
 
 export function formatDate(value?: string): string {
   const date = toDateInput(value);
-  return date ? date.split("-").reverse().join("/") : "Data não divulgada";
+  return date ? new Intl.DateTimeFormat(displayLocale(), {day:"2-digit", month:"2-digit", year:"numeric", timeZone:"UTC"}).format(new Date(date+"T00:00:00Z")) : translate("Data não divulgada");
 }
 
 export function scheduledContest(draw?: Draw): ContestSelection | undefined {

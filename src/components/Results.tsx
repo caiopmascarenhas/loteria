@@ -1,3 +1,4 @@
+import { displayLocale, formatPrizeDescription } from "../i18n/format";
 import {useTranslation} from "react-i18next";
 import "../screens/Results/Results.i18n";
 import { Select, DateField } from "./Pickers";
@@ -140,8 +141,8 @@ function DrawCard({ d }: { d: Draw }) {
           </div>
           {d.prizes.map((p, i) => (
             <div key={i}>
-              <span>{p.description}</span>
-              <span>{p.winners.toLocaleString("pt-BR")}</span>
+              <span>{formatPrizeDescription(p.description)}</span>
+              <span>{p.winners.toLocaleString(displayLocale())}</span>
               <span>{money(p.amount)}</span>
             </div>
           ))}
@@ -154,7 +155,7 @@ function DrawCard({ d }: { d: Draw }) {
           : d.source === "caixa"
             ? t("label13")
             : "API Guidi"}{" "}
-        · {new Date(d.updatedAt).toLocaleString("pt-BR")}
+        · {new Date(d.updatedAt).toLocaleString(displayLocale())}
       </small>
     </article>
   );

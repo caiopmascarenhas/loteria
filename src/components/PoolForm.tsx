@@ -1,3 +1,4 @@
+import { translate } from "../i18n/format";
 import {useTranslation} from "react-i18next";
 import "../screens/Pools/Form/Form.i18n";
 import { useState } from "react";
@@ -51,7 +52,8 @@ export default function PoolForm({
             createdAt: pool?.createdAt ?? new Date().toISOString(),
           });
           if (!parsed.success) {
-            setError(parsed.error.issues[0]?.message ?? t("label2"));
+            const issue = parsed.error.issues[0];
+            setError(issue?.code === "custom" ? translate(issue.message) : t("label2"));
             return;
           }
           dispatch(savePool(parsed.data));

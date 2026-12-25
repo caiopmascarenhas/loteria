@@ -1,3 +1,4 @@
+import { displayLocale } from "../i18n/format";
 import {useTranslation} from "react-i18next";
 import "../screens/Games/Editor/Editor.i18n";
 import { Select, DateField } from "./Pickers";
@@ -280,7 +281,7 @@ export default function GameEditor({
               inputMode="decimal"
               value={cost}
               onChange={(e) => setCost(e.target.value)}
-              placeholder="0,00"
+              placeholder={new Intl.NumberFormat(displayLocale(),{minimumFractionDigits:2}).format(0)}
             />
           </label>
           <label>

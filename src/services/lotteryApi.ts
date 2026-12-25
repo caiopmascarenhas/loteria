@@ -1,3 +1,4 @@
+import { translate } from "../i18n/format";
 import { createApi, fakeBaseQuery } from "@reduxjs/toolkit/query/react";
 import { z } from "zod";
 import {
@@ -101,7 +102,7 @@ export const lotteryApi = createApi({
         return {
           error: {
             message:
-              "Não foi possível consultar a fonte de resultados. Tente novamente ou registre o resultado manualmente.",
+              translate("Não foi possível consultar a fonte de resultados. Tente novamente ou registre o resultado manualmente."),
           },
         };
       },

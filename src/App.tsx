@@ -35,6 +35,7 @@ import {
 } from "./features/vault";
 import {
   assess,
+  translateAssessmentDetail,
   key,
   modes,
   modeKeys,
@@ -67,8 +68,7 @@ const statusLabels = {
 export default function App() {
   const preferences = usePreferences();
   const {t} = preferences;
-  const legacyNav=(pt:string,en:string,es:string)=>preferences.language==="en"?en:preferences.language==="es"?es:pt;
-  const nav = baseNav.map((n,i)=>({...n,label:legacyNav(n.label,["Overview","My games","Pools","Results","Prizes","Settings"][i],["Resumen","Mis juegos","Grupos","Resultados","Premios","Configuración"][i]),short:legacyNav(n.short,["Home","Games","Pools","Results","Prizes","Settings"][i],["Inicio","Juegos","Grupos","Resultados","Premios","Ajustes"][i])}));
+  const nav = baseNav.map(n=>({...n,label:t(n.label),short:t(n.short)}));
   const [exportOpen, setExportOpen] = useState(false);
   const dispatch = useAppDispatch(),
     store = useAppStore();
@@ -91,7 +91,7 @@ export default function App() {
     [manualStatus, setManualStatus] = useState<"won" | "lost">("won"),
     [manualPrize, setManualPrize] = useState(""),
     [sync, setSync] = useState(false),
-    [message, setMessage] = useState("");
+    [message, setMessage] = useState<{key:string;count?:number}[]>([]);
   const won = records.filter((r) => r.a.status === "won"),
     pending = records.filter(
       (r) => r.a.status === "pending" || r.a.status === "review",
@@ -108,7 +108,7 @@ export default function App() {
   };
   async function syncAll() {
     setSync(true);
-    setMessage("");
+    setMessage([]);
     let count = 0,
       errors = 0;
     const seen = new Set<string>();
@@ -132,11 +132,10 @@ export default function App() {
       }
     }
     setSync(false);
-    setMessage(
-      count +
-        " concurso(s) atualizado(s). " +
-        (errors ? errors + " não puderam ser consultados." : ""),
-    );
+    setMessage([
+      {key:"{{count}} concurso(s) atualizado(s).",count},
+      ...(errors ? [{key:"{{count}} não puderam ser consultados.",count:errors}] : []),
+    ]);
   }
   function backup() {
     const state = store.getState().vault;
@@ -168,11 +167,9 @@ export default function App() {
       if (file.size > 20 * 1024 * 1024) throw Error();
       const snap = snapshotSchema.parse(JSON.parse(await file.text()));
       dispatch(importSnapshot(snap));
-      setMessage(
-        "Backup importado. Os jogos e bolões foram mesclados por identificador.",
-      );
+      setMessage([{key:"Backup importado. Os jogos e bolões foram mesclados por identificador."}]);
     } catch {
-      setMessage("Backup inválido ou incompatível.");
+      setMessage([{key:"Backup inválido ou incompatível."}]);
     }
   }
   const filtered = records.filter(
@@ -191,37 +188,37 @@ export default function App() {
     <article className="game-card" key={g.id}>
       <div className="spread">
         <ModeTag mode={g.mode} />
-        {sync && a.status === "pending" && !v.draws[key(g.mode, g.contest)] ? <Skeleton width={83} height={23}/> : <span className={"status " + a.status}>{statusLabels[a.status]}</span>}
+        {sync && a.status === "pending" && !v.draws[key(g.mode, g.contest)] ? <Skeleton width={83} height={23}/> : <span className={"status " + a.status}>{t(statusLabels[a.status])}</span>}
       </div>
       <div className="spread game-heading">
         <div>
-          <h3>Concurso {g.contest}</h3>
+          <h3>{t("Concurso")}{" "}{g.contest}</h3>
           {g.poolId && v.pools.entities[g.poolId] && (
             <small className="pool-game-label">
               <Users size={13} /> {v.pools.entities[g.poolId]?.name}
             </small>
           )}
           <small>
-            Compra: {formatDate(g.date)} · {money(g.cost)}
+            {t("Compra:")}{" "}{formatDate(g.date)} · {money(g.cost)}
           </small>
           <small className="game-draw-date">
-            Sorteio:{" "}
+            {t("Sorteio:")}{" "}
             {formatDate(v.draws[key(g.mode, g.contest)]?.date || g.drawDate)}
           </small>
         </div>
         <div className="actions">
           <button
             className="icon-btn"
-            title="Editar"
-            aria-label="Editar jogo"
+            title={t("Editar")}
+            aria-label={t("Editar jogo")}
             onClick={() => setForm(g)}
           >
             <Pencil size={17} />
           </button>
           <button
             className="icon-btn"
-            title="Excluir"
-            aria-label="Excluir jogo"
+            title={t("Excluir")}
+            aria-label={t("Excluir jogo")}
             onClick={() => setDeleteId(g.id)}
           >
             <Trash2 size={17} />
@@ -242,11 +239,11 @@ export default function App() {
       <div className="game-footer">
         {sync && a.status === "pending" && !v.draws[key(g.mode, g.contest)] ? <div className="skeleton-game-result"><Skeleton width="75%"/><Skeleton width="45%" height={10}/></div> : <>
         <span>
-          {a.hits !== null ? a.hits + " acertos · " : ""}
-          {a.detail}
+          {a.hits !== null ? t("{{count}} acertos",{count:a.hits}) + " · " : ""}
+          {translateAssessmentDetail(a.detail)}
         </span>
         {a.status === "won" && (
-          <b>{a.prize === null ? "Rateio a confirmar" : money(a.prize)}</b>
+          <b>{a.prize === null ? t("Rateio a confirmar") : money(a.prize)}</b>
         )}
         {(a.status === "review" ||
           a.status === "pending" ||
@@ -260,7 +257,7 @@ export default function App() {
               setManualPrize("");
             }}
           >
-            Conferir manualmente
+            {t("Conferir manualmente")}
           </button>
         )}
         </>}
@@ -269,39 +266,39 @@ export default function App() {
   );
   const stats = [
     {
-      label: "Jogos registrados",
+      label: t("Jogos registrados"),
       value: String(games.length),
       icon: Ticket,
-      small: pending.length + " a conferir",
+      small: t("{{count}} a conferir",{count:pending.length}),
     },
     {
-      label: "Valor registrado",
+      label: t("Valor registrado"),
       value: money(spent),
       icon: Wallet,
-      small: "Valor integral dos comprovantes",
+      small: t("Valor integral dos comprovantes"),
     },
     {
-      label: "Jogos premiados",
+      label: t("Jogos premiados"),
       value: String(won.length),
       icon: TicketCheck,
-      small: "Resultados conferidos",
+      small: t("Resultados conferidos"),
     },
     {
-      label: "Prêmios conhecidos",
+      label: t("Prêmios conhecidos"),
       value: money(earned),
       icon: Trophy,
       small:
-        won.filter((r) => r.a.prize === null).length + " com valor a confirmar",
+        t("{{count}} com valor a confirmar",{count:won.filter(r=>r.a.prize===null).length}),
     },
   ];
   return (
     <div className="app">
       <aside className="sidebar">
-        <button className="brand" onClick={() => go("home")} aria-label="Loteria, início">
+        <button className="brand" onClick={() => go("home")} aria-label={t("Loteria, início")}>
           <span className="logo"><TicketCheck size={25} /></span>
-          <span className="brand-text">Loteria<span className="brand-sub">MEUS COMPROVANTES</span></span>
+          <span className="brand-text">Loteria<span className="brand-sub">{t("MEUS COMPROVANTES")}</span></span>
         </button>
-        <nav aria-label="Navegação principal">
+        <nav aria-label={t("Navegação principal")}>
           {nav.map((n) => (
             <button
               key={n.id}
@@ -319,19 +316,19 @@ export default function App() {
         <div className="private">
           <ShieldCheck size={20} />
           <div>
-            <b>Seus dados, só seus</b>
-            <small>Armazenamento no dispositivo</small>
+            <b>{t("Seus dados, só seus")}</b>
+            <small>{t("Armazenamento no dispositivo")}</small>
           </div>
         </div>
       </aside>
       <main>
         <header className="topbar">
           <div className="header-context">
-            <button className="mobile-brand" onClick={() => go("home")} aria-label="Loteria, início">
+            <button className="mobile-brand" onClick={() => go("home")} aria-label={t("Loteria, início")}>
               <span className="logo"><TicketCheck size={22} /></span>
             </button>
             <div className="crumb">
-              <span className="crumb-prefix">Meu painel <span>/</span></span>
+              <span className="crumb-prefix">{t("Meu painel")}{" "}<span>/</span></span>
               <strong>{nav.find((n) => n.id === page)?.label}</strong>
             </div>
           </div>
@@ -342,15 +339,14 @@ export default function App() {
         <div className="content">
           {v.storageError && (
             <div className="notice warning">
-              Armazenamento indisponível ou cheio. Exporte um backup antes de
-              sair.
+              {t("Armazenamento indisponível ou cheio. Exporte um backup antes de sair.")}
             </div>
           )}
-          {message && (
+          {message.length > 0 && (
             <div className="notice" role="status">
-              {message}
-              <button className="text-btn" onClick={() => setMessage("")}>
-                Fechar
+              {message.map(m=>t(m.key,{count:m.count})).join(" ")}
+              <button className="text-btn" onClick={() => setMessage([])}>
+                {t("Fechar")}
               </button>
             </div>
           )}
@@ -362,8 +358,8 @@ export default function App() {
                   <h1>{page === "games" ? t("Meus jogos") : t("Premiações")}</h1>
                   <p>
                     {page === "games"
-                      ? "Organize e confira seus comprovantes."
-                      : "Acompanhe os valores e resultados registrados."}
+                      ? t("Organize e confira seus comprovantes.")
+                      : t("Acompanhe os valores e resultados registrados.")}
                   </p>
                 </div>
                 <div className="page-actions"><button
@@ -383,8 +379,7 @@ export default function App() {
                     <small>{t("Prêmios conhecidos")}</small>
                     <strong>{money(earned)}</strong>
                     <small>
-                      {won.length} jogos premiados · valores pendentes não
-                      incluídos
+                      {t("{{count}} jogos premiados · valores pendentes não incluídos",{count:won.length})}
                     </small>
                   </div>
                 </div>
@@ -393,7 +388,7 @@ export default function App() {
                 <label>
                   <Search size={18} />
                   <input
-                    placeholder="Buscar concurso ou dezenas"
+                    placeholder={t("Buscar concurso ou dezenas")}
                     value={search}
                     onChange={(e) => {
                       setSearch(e.target.value);
@@ -402,14 +397,14 @@ export default function App() {
                   />
                 </label>
                 <Select
-                  aria-label="Modalidade"
+                  aria-label={t("Modalidade")}
                   value={modeFilter}
                   onChange={(e) => {
                     setModeFilter(e.target.value);
                     setListPage(1);
                   }}
                 >
-                  <option value="all">Todas modalidades</option>
+                  <option value="all">{t("Todas modalidades")}</option>
                   {modeKeys.map((k) => (
                     <option key={k} value={k}>
                       {modes[k].name}
@@ -418,24 +413,24 @@ export default function App() {
                 </Select>
                 {page === "games" && (
                   <Select
-                    aria-label="Status"
+                    aria-label={t("Status")}
                     value={filter}
                     onChange={(e) => {
                       setFilter(e.target.value);
                       setListPage(1);
                     }}
                   >
-                    <option value="all">Todos os status</option>
+                    <option value="all">{t("Todos os status")}</option>
                     {Object.entries(statusLabels).map(([k, l]) => (
                       <option key={k} value={k}>
-                        {l}
+                        {t(l)}
                       </option>
                     ))}
                   </Select>
                 )}
               </div>
-              {sync && <LoadingHint label="Consultando resultados dos seus jogos…"/>}
-              <p className="muted">{filtered.length} registro(s)</p>
+              {sync && <LoadingHint label={t("Consultando resultados dos seus jogos…")}/>}
+              <p className="muted">{t("{{count}} registro(s)",{count:filtered.length})}</p>
               {filtered.length ? (
                 <div className="game-grid">
                   {filtered.slice((p - 1) * 8, p * 8).map(renderGame)}
@@ -443,10 +438,9 @@ export default function App() {
               ) : sync && page === "prizes" ? <ResultSkeleton/> : (
                 <div className="empty panel">
                   <Clock size={25} />
-                  <h3>Nenhum registro encontrado</h3>
+                  <h3>{t("Nenhum registro encontrado")}</h3>
                   <p>
-                    Os resultados e os filtros aparecerão conforme você
-                    registrar seus comprovantes.
+                    {t("Os resultados e os filtros aparecerão conforme você registrar seus comprovantes.")}
                   </p>
                 </div>
               )}
@@ -487,15 +481,13 @@ export default function App() {
               <section className="panel settings">
                 <h2>{t("Backup dos dados")}</h2>
                 <p>
-                  Os registros são armazenados no navegador. Exporte
-                  regularmente para evitar perdas ao limpar os dados do
-                  dispositivo. O backup não contém os arquivos originais.
+                  {t("Os registros são armazenados no navegador. Exporte regularmente para evitar perdas ao limpar os dados do dispositivo. O backup não contém os arquivos originais.")}
                 </p>
                 <button className="secondary" onClick={backup}>
-                  <ArrowDownToLine size={19} /> Exportar backup
+                  <ArrowDownToLine size={19} />{" "}{t("Exportar backup")}
                 </button>
                 <label className="secondary file-btn">
-                  <Upload size={19} /> Importar backup
+                  <Upload size={19} />{" "}{t("Importar backup")}
                   <input
                     type="file"
                     accept="application/json,.json"
@@ -503,35 +495,32 @@ export default function App() {
                   />
                 </label>
               </section>
-              <CleanupSettings backup={backup} onDeleted={count=>setMessage(count + " jogo(s) excluído(s) do dispositivo.")}/>
+              <CleanupSettings backup={backup} onDeleted={count=>setMessage([{key:"{{count}} jogo(s) excluído(s) do dispositivo.",count}])}/>
               <section className="panel settings">
                 <h2>{t("Privacidade")}</h2>
                 <p>
-                  A leitura de imagens e PDFs acontece no dispositivo. Os
-                  serviços de resultados recebem apenas a modalidade e o
-                  concurso solicitado. O reconhecimento utiliza modelos de idioma hospedados neste site, sem transferir os comprovantes.
+                  {t("A leitura de imagens e PDFs acontece no dispositivo. Os serviços de resultados recebem apenas a modalidade e o concurso solicitado. O reconhecimento utiliza modelos de idioma hospedados neste site, sem transferir os comprovantes.")}
                 </p>
                 <p>
-                  Este aplicativo não realiza apostas nem substitui a
-                  conferência oficial dos bilhetes.
+                  {t("Este aplicativo não realiza apostas nem substitui a conferência oficial dos bilhetes.")}
                 </p>
               </section>
             </>
           )}
           <footer>
-            Conferência pessoal · confirme premiações no{" "}
+            {t("Conferência pessoal · confirme premiações no")}{" "}
             <a
               href="https://loterias.caixa.gov.br"
               target="_blank"
               rel="noreferrer"
             >
-              Portal das Loterias Caixa
+              {t("Portal das Loterias Caixa")}
             </a>
             .
           </footer>
         </div>
       </main>
-      <nav className="bottom-nav" aria-label="Navegação principal móvel">
+      <nav className="bottom-nav" aria-label={t("Navegação principal móvel")}>
         {nav.map((n) => (
           <button key={n.id} className={page === n.id ? "selected" : ""}
             aria-label={n.label} aria-current={page === n.id ? "page" : undefined}
@@ -553,14 +542,13 @@ export default function App() {
         />
       )}
       {deleteId && (
-        <Modal size="compact" title="Excluir registro?" close={() => setDeleteId(null)}>
+        <Modal size="compact" title={t("Excluir registro?")} close={() => setDeleteId(null)}>
           <p>
-            Este jogo será removido deste dispositivo. O comprovante original
-            não será afetado.
+            {t("Este jogo será removido deste dispositivo. O comprovante original não será afetado.")}
           </p>
           <div className="modal-actions">
             <button className="secondary" onClick={() => setDeleteId(null)}>
-              Cancelar
+              {t("Cancelar")}
             </button>
             <button
               className="danger"
@@ -569,13 +557,13 @@ export default function App() {
                 setDeleteId(null);
               }}
             >
-              Excluir
+              {t("Excluir")}
             </button>
           </div>
         </Modal>
       )}
       {manualGame && (
-        <Modal title="Conferência manual" close={() => setManualGame(null)}>
+        <Modal title={t("Conferência manual")} close={() => setManualGame(null)}>
           <form
             className="form"
             onSubmit={(e) => {
@@ -598,24 +586,23 @@ export default function App() {
             }}
           >
             <p>
-              Confira o bilhete e os rateios oficiais antes de registrar o
-              resultado.
+              {t("Confira o bilhete e os rateios oficiais antes de registrar o resultado.")}
             </p>
             <label>
-              Status
+              {t("Status")}
               <Select
                 value={manualStatus}
                 onChange={(e) =>
                   setManualStatus(e.target.value as "won" | "lost")
                 }
               >
-                <option value="won">Premiado</option>
-                <option value="lost">Não premiado</option>
+                <option value="won">{t("Premiado")}</option>
+                <option value="lost">{t("Não premiado")}</option>
               </Select>
             </label>
             {manualStatus === "won" && (
               <label>
-                Valor confirmado (opcional)
+                {t("Valor confirmado (opcional)")}
                 <input
                   type="number"
                   min="0"
@@ -626,7 +613,7 @@ export default function App() {
               </label>
             )}
             <button className="primary">
-              <CheckCircle2 size={18} /> Confirmar registro
+              <CheckCircle2 size={18} />{" "}{t("Confirmar registro")}
             </button>
           </form>
         </Modal>

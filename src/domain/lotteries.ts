@@ -1,3 +1,4 @@
+import { displayLocale, translate } from "../i18n/format";
 import { z } from "zod";
 
 export const modes = {
@@ -206,7 +207,7 @@ export function isValidDraw(d: Draw): boolean {
 }
 export const key = (mode: Mode, contest: number) => contestMode(mode, contest) + ":" + contest;
 export const money = (n: number) =>
-  n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+  n.toLocaleString(displayLocale(), { style: "currency", currency: "BRL" });
 export const num = (n: number, mode?: Mode) =>
   String(n).padStart(mode === "federal" ? 5 : 2, "0");
 export function choose(n: number, k: number): number {
@@ -288,4 +289,12 @@ export function assess(game: Game, draw?: Draw) {
     hits,
     detail: payouts.map((p) => p.count + "× " + p.t + " acertos").join(" · "),
   } as const;
+}
+
+/** Render assessment details in the active language without changing cached domain data. */
+export function translateAssessmentDetail(detail: string): string {
+  return detail.split(" · ").map(part => {
+    const match = part.match(/^(\d+)× (\d+) acertos$/);
+    return match ? translate("{{count}}× {{hits}} acertos", { count: Number(match[1]), hits: Number(match[2]) }) : translate(part);
+  }).join(" · ");
 }
