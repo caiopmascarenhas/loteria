@@ -145,3 +145,14 @@ input[type="date"]::-webkit-date-and-time-value {
 [data-theme=dark] .status.won{background:#244a32;color:#b8efc3}
 [data-theme=dark] .error{background:#492a2a;color:#ffb8b8!important}
 [data-theme=dark] .ball.hit{background:#28794e;color:white}
+
+/* Refined dark palette: neutral charcoal surfaces and restrained green accents. */
+:root[data-theme=dark]{background:#111614;color:#edf2ef;--surface:#1c2421;--line:#35423c;--muted:#aab9b1;--green:#28634e;--accent:#b9e99b}
+[data-theme=dark] :is(.modal-header,.modal-panel,.picker-trigger,.secondary){background:var(--surface);color:#edf2ef;border-color:var(--line)}
+[data-theme=dark] :is(.modal-close,.private,.stat-icon,.ball,.upload,.ocr-text,.picker-options button,.picker-months button,.picker-days button){background:#27332d;color:#dce8df;border-color:#405047}
+[data-theme=dark] .modal-handle{background:#64776b}
+[data-theme=dark] .modal-layer{background:rgb(0 0 0 / 65%)}
+[data-theme=dark] .total-banner{background:#214b3b}
+[data-theme=dark] .bottom-nav button small{color:#b7c7bd}
+[data-theme=dark] .bottom-nav button.selected small{color:#d5f5c4}
+[data-theme=dark] input::placeholder,[data-theme=dark] textarea::placeholder{color:#9baaa1}
