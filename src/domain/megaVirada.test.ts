@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { contestMode, gameSchema, drawSchema, assess, type Game, type Draw } from "./lotteries";
+import { key, contestMode, gameSchema, drawSchema, assess, type Game, type Draw } from "./lotteries";
 import { nextVirada, viradaResultCandidates, previousRegularContest } from "./megaVirada";
 import { contestHistory } from "./contests";
 
@@ -8,18 +8,20 @@ const draw: Draw = { mode: "megasena", contest: 3100, date: "2027-01-01", number
 
 describe("Mega da Virada", () => {
   it("migrates saved special tickets and draws without losing identifiers", () => {
-    const ticket = gameSchema.parse(game);
-    const result = drawSchema.parse(draw);
-    expect(ticket.mode).toBe("megadavirada");
+    const ticket = gameSchema.parse({ ...game, mode: "megadavirada" });
+    const result = drawSchema.parse({ ...draw, mode: "megadavirada" });
+    expect(ticket.mode).toBe("megasena");
     expect(ticket.id).toBe(game.id);
-    expect(result.mode).toBe("megadavirada");
+    expect(result.mode).toBe("megasena");
     expect(assess(ticket, result).status).toBe("won");
-    expect(assess(ticket, { ...result, mode: "megasena" }).status).toBe("pending");
+    expect(assess(ticket, { ...result, mode: "megadavirada" }).status).toBe("won");
+    expect(assess(ticket, { ...result, contest: 3099 }).status).toBe("pending");
+    expect(key("megadavirada", 3100)).toBe(key("megasena", 3100));
   });
-  it("keeps regular contests separate", () => {
+  it("includes special contests in the unified history", () => {
     expect(contestMode("megasena", 3099)).toBe("megasena");
     expect(previousRegularContest(3101)).toBe(3099);
-    expect(contestHistory("megasena", { ...draw, contest: 3101 }, 1)).toEqual([3101,3099,3098,3097,3096]);
+    expect(contestHistory("megasena", { ...draw, contest: 3101 }, 1)).toEqual([3101,3100,3099,3098,3097]);
   });
   it("identifies the published 2026 schedule without treating it as a result", () => {
     expect(nextVirada(2955, "2026-12-24")).toEqual({ year: 2026, contest: 3100, date: "2027-01-01" });
