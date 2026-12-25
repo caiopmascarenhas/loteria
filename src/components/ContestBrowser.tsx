@@ -150,7 +150,7 @@ export default function ContestBrowser({
     finally { setFound(matches); setPage(1); setSearching(false); }
   }
   const next = upcomingForMode(mode, latest);
-  const numbers = found === null ? contestHistory(mode, latest, page) : found.slice((page-1)*5,page*5);
+  const numbers = searching ? [] : found === null ? contestHistory(mode, latest, page) : found.slice((page-1)*5,page*5);
   const hasMore = found === null ? contestHistory(mode, latest, page + 1).length > 0 : found.length > page*5;
   return (
     <section className={"contest-browser " + (compact ? "compact" : "")}>
@@ -202,7 +202,7 @@ export default function ContestBrowser({
         <button type="button" className="text-btn" disabled={searching} onClick={()=>{setFound(null);setMonth("");setPage(1);setSearchError("");}}>Limpar período</button>
         {searching && <ContestSkeleton compact/>}
         {searchError && <p role="alert" className="error">{searchError}</p>}
-        {found?.length===0 && <p>Nenhum concurso encontrado no período consultado.</p>}
+        {!searchError && found?.length===0 && <p>Nenhum concurso encontrado no período consultado.</p>}
       </div>
       <div className="spread contest-list-heading">
         <h3>Concursos anteriores</h3>
