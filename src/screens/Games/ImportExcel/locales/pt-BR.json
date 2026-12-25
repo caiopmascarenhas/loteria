@@ -1,0 +1,13 @@
+{
+  "title": "Importar planilhas Excel",
+  "hint": "Use a planilha modelo. Cada linha representa um jogo, com modalidade, concurso, dezenas, valor e data da compra.",
+  "template": "Baixar planilha modelo",
+  "select": "Selecionar planilhas",
+  "limit": "Selecione até 20 arquivos por vez.",
+  "pool": "Bolão para os jogos selecionados",
+  "individual": "Jogos individuais",
+  "error": "Não foi possível concluir a operação.",
+  "summary": "{{selected}} selecionado(s) · {{invalid}} inválido(s)",
+  "contest": "Concurso {{number}}",
+  "save": "Salvar {{count}} jogo(s)"
+}
